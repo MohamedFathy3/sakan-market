@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { ListingGrid } from "@/components/listings/listing-card";
 import { SearchBar } from "@/components/listings/search-bar";
 import { getPublicListings } from "@/lib/server/listings";
-import type { Purpose } from "@/types/listing";
+import type { ListingType, Purpose } from "@/types/listing";
 
 export const metadata: Metadata = { title: "الإعلانات", alternates: { canonical: "/listings" } };
 
@@ -15,6 +15,8 @@ export default async function ListingsPage({ searchParams }: Props) {
     q: text("q") || undefined,
     city: text("city") || undefined,
     purpose: (["sale", "rent"].includes(text("purpose")) ? text("purpose") : undefined) as Purpose | undefined,
+    type: (["chalet", "apartment", "villa", "studio"].includes(text("type")) ? text("type") : undefined) as ListingType | undefined,
+    maxPrice: Number(text("maxPrice")) || undefined,
   };
   const listings = await getPublicListings(filters);
   return (

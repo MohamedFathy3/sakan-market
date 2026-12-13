@@ -30,15 +30,15 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
 
   return (
     <div className="min-h-screen md:grid md:grid-cols-[15rem_1fr]">
-      <aside className="grid content-start gap-4 border-b border-border bg-card p-4 md:border-e md:border-b-0">
+      <aside className="grid content-start justify-items-start gap-5 bg-navy p-4 text-white">
         <Logo />
-        <p className="text-sm text-muted">{user.name} • {ROLE_LABELS[user.role]}</p>
+        <p className="text-sm text-white/70">{user.name} • {ROLE_LABELS[user.role]}</p>
         <nav className="flex flex-wrap gap-3 text-sm font-semibold md:grid">
           {links.filter((l) => !l.permission || can(l.permission)).map((l) => (
-            <Link key={l.href} href={l.href}>{l.label}</Link>
+            <Link key={l.href} href={l.href} className="hover:text-accent">{l.label}</Link>
           ))}
         </nav>
-        <Button variant="outline" onClick={logout}>خروج</Button>
+        <Button variant="outline" className="border-white/30 bg-transparent" onClick={logout}>خروج</Button>
       </aside>
       <main className="grid content-start gap-6 p-4 md:p-8">{children}</main>
     </div>

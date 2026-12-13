@@ -1,5 +1,5 @@
 import { api } from "@/lib/api-client";
-import type { CreateListingDto, Listing, ListingStatus } from "@/types/listing";
+import type { CreateListingDto, Listing, Moderation } from "@/types/listing";
 import { BaseService } from "./base.service";
 
 class ListingService extends BaseService<Listing, CreateListingDto> {
@@ -7,7 +7,7 @@ class ListingService extends BaseService<Listing, CreateListingDto> {
     super("/listings");
   }
   getMine = () => this.getAll({ scope: "mine" });
-  setStatus = (id: string, status: ListingStatus) => api.patch<Listing>(`${this.endpoint}/${id}`, { status });
+  moderate = (id: string, changes: Moderation) => api.patch<Listing>(`${this.endpoint}/${id}`, changes);
 }
 
 export const listingService = new ListingService();

@@ -7,7 +7,9 @@
   --card: #ffffff;
   --border: #e2e8f0;
   --muted-foreground: #64748b;
-  --primary: #0f766e;
+  --primary: #1b4266;
+  --accent: #d9b36a;
+  --navy: #0d2842;
   --primary-foreground: #ffffff;
   --destructive: #dc2626;
 }
@@ -20,8 +22,15 @@
   --color-muted: var(--muted-foreground);
   --color-primary: var(--primary);
   --color-primary-foreground: var(--primary-foreground);
+  --color-accent: var(--accent);
+  --color-navy: var(--navy);
   --color-destructive: var(--destructive);
   --font-sans: var(--font-app), system-ui, sans-serif;
 }
 
 body { @apply bg-background text-foreground font-sans antialiased; }
+
+/* كل صفحات الموقع جوه حاوية، إلا اللي عليها data-full */
+@layer components {
+  .site-main > :not([data-full]) { max-width: 72rem; margin-inline: auto; padding: 2rem 1rem; }
+}

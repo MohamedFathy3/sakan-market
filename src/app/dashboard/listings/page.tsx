@@ -10,8 +10,8 @@ import { PURPOSE_LABELS, STATUS_LABELS, type Listing } from "@/types/listing";
 
 export default function MyListingsPage() {
   const query = useMyListings();
-  const { setStatus, remove } = useListingMutations();
-  const error = setStatus.error ?? remove.error;
+  const { moderate, remove } = useListingMutations();
+  const error = moderate.error ?? remove.error;
 
   const columns: Column<Listing>[] = [
     { header: "العنوان", cell: (l) => l.title },
@@ -23,8 +23,15 @@ export default function MyListingsPage() {
       cell: (l) => (
         <div className="flex flex-wrap gap-2">
           <Can permission="listings.moderate">
-            {l.status !== "approved" && <Button onClick={() => setStatus.mutate({ id: l.id, status: "approved" })}>وافق</Button>}
-            {l.status !== "rejected" && <Button variant="outline" onClick={() => setStatus.mutate({ id: l.id, status: "rejected" })}>ارفض</Button>}
+            {l.status !== "approved" && <Button onClick={() => moderate.mutate({ id: l.id, status: "approved" })}>وافق</Button>}
+            {l.status !== "rejected" && <Button variant="outline" onClick={() => moderate.mutate({ id: l.id, status: "rejected" })}>ارفض</Button>}
+          </Can>
+          <Can permission="listings.moderate">
+            {l.status === "approved" && (
+              <Button variant="outline" onClick={() => moderate.mutate({ id: l.id, featured: !l.featured })}>
+                {l.featured ? "إلغاء التمييز" : "ميّز"}
+              </Button>
+            )}
           </Can>
           <Link href={`/dashboard/listings/${l.id}`} className={buttonVariants({ variant: "outline" })}>تعديل</Link>
           <Button variant="destructive" onClick={() => window.confirm(`تحذف «${l.title}»؟`) && remove.mutate(l.id)}>حذف</Button>

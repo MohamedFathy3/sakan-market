@@ -5,11 +5,13 @@ import { store } from "./store";
 
 const API_URL = process.env.API_URL;
 
-export function filterListings(list: Listing[], { purpose, q, city }: ListingFilters) {
+export function filterListings(list: Listing[], { purpose, q, city, type, maxPrice }: ListingFilters) {
   return list.filter(
     (l) =>
       (!purpose || l.purpose === purpose) &&
       (!city || l.city === city) &&
+      (!type || l.type === type) &&
+      (!maxPrice || l.price <= maxPrice) &&
       (!q || `${l.title} ${l.description} ${l.city}`.includes(q)),
   );
 }

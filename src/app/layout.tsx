@@ -25,6 +25,7 @@ export const metadata: Metadata = {
 
 const theme = {
   "--primary": siteConfig.primaryColor,
+  "--accent": siteConfig.accentColor,
   "--font-app": siteConfig.font === "tajawal" ? "Tajawal" : "Cairo",
 } as CSSProperties;
 

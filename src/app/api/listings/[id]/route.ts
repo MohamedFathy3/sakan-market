@@ -2,7 +2,7 @@ import { can } from "@/lib/permissions";
 import { fail, ok, parseBody } from "@/lib/server/http";
 import { getSessionUser } from "@/lib/server/session";
 import { store } from "@/lib/server/store";
-import { listingSchema, statusSchema } from "@/schemas/listing";
+import { listingSchema, moderationSchema } from "@/schemas/listing";
 
 type Context = { params: Promise<{ id: string }> };
 
@@ -41,10 +41,10 @@ export async function PATCH(request: Request, context: Context) {
   const { user, listing, error } = await findOwned(context);
   if (error) return error;
   if (!can(user.role, "listings.moderate")) return fail("المراجعة للأدمن بس", 403);
-  const body = await parseBody(request, statusSchema);
+  const body = await parseBody(request, moderationSchema);
   if (body.error) return body.error;
-  listing.status = body.data.status;
-  return ok(listing, "تم تغيير الحالة");
+  Object.assign(listing, body.data);
+  return ok(listing, "تم التحديث");
 }
 
 export async function DELETE(_: Request, context: Context) {
