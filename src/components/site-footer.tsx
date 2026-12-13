@@ -1,0 +1,6 @@
+import Link from "next/link";
+import { siteConfig } from "@/config/site";
+
+export function SiteFooter() {
+  return <footer className="site-footer"><div className="container footer-grid"><div className="footer-brand"><Link href="/" className="brand"><img className="luxlane-logo" src="/brand/luxlane-logo.png" alt="Luxlane Investing Together" /></Link><p>{siteConfig.description}</p><p>نساعدك تلاقي مكانك المناسب بسهولة وأمان.</p><small>⌖ 95 South Park Avenue, Egypt<br />☎ +20 100 000 0000<br />✉ support@luxlane.com</small></div><div><h3>Navigation</h3><Link href="/">الرئيسية</Link><Link href="/listings">كل الإعلانات</Link><Link href="/listings?purpose=rent">للإيجار</Link><Link href="/listings?purpose=sale">للبيع</Link></div><div><h3>Quick Links</h3><Link href="#why">لماذا نحن</Link><Link href="#partners">شركاؤنا</Link><Link href="#articles">المقالات</Link><Link href="/listings">تواصل معنا</Link></div><div><h3>Newsletter</h3><p>اشترك ليصلك كل جديد من الوحدات والنصائح العقارية.</p><div className="newsletter"><input placeholder="بريدك الإلكتروني" aria-label="البريد الإلكتروني" /><button>اشترك</button></div><div className="socials">f　𝕏　in　◎</div></div></div><div className="footer-bottom container"><span>© 2026 Luxlane. كل الحقوق محفوظة.</span><span>صُنع بعناية لعشاق البيوت الجميلة.</span></div></footer>;
+}
