@@ -1,0 +1,41 @@
+import { z } from "zod";
+import { cleaningReportSchema } from "@/features/cleaning/schemas/cleaning.schema";
+import { cleaningService } from "@/features/cleaning/server";
+import { handle } from "@/lib/server/errors";
+import { requireRole } from "@/lib/server/guard";
+import { ok, parseBody } from "@/lib/server/http";
+
+type Context = { params: Promise<{ id: string }> };
+
+const assignSchema = z.object({ cleanerId: z.string().max(60).nullable() });
+const requestSchema = z.object({ requested: z.boolean() });
+
+// الأدمن بيحدد المنظف المسؤول عن الوحدة
+export const PATCH = (request: Request, { params }: Context) =>
+  handle(async () => {
+    const { user, error } = await requireRole(["admin"]);
+    if (error) return error;
+    const body = await parseBody(request, assignSchema);
+    if (body.error) return body.error;
+    return ok(cleaningService.assign(user, (await params).id, body.data.cleanerId), "تم الحفظ");
+  });
+
+// الأدمن بيدي أمر تنظيف (أو بيلغيه) للوحدة
+export const PUT = (request: Request, { params }: Context) =>
+  handle(async () => {
+    const { user, error } = await requireRole(["admin"]);
+    if (error) return error;
+    const body = await parseBody(request, requestSchema);
+    if (body.error) return body.error;
+    return ok(cleaningService.request(user, (await params).id, body.data.requested), body.data.requested ? "تم إرسال أمر التنظيف" : "تم إلغاء الأمر");
+  });
+
+// المنظف بيأكد إنه نضف وحدته، ومعاه ملاحظات وصور اختيارية
+export const POST = (request: Request, { params }: Context) =>
+  handle(async () => {
+    const { user, error } = await requireRole(["cleaner"]);
+    if (error) return error;
+    const body = await parseBody(request, cleaningReportSchema);
+    if (body.error) return body.error;
+    return ok(cleaningService.confirmDone(user, (await params).id, body.data), "تم تسجيل التنظيف", 201);
+  });

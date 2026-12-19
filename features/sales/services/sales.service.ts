@@ -1,0 +1,10 @@
+import { api } from "@/lib/api-client";
+import type { VisitDto, VisitStats } from "../types/sales.types";
+
+export class SalesService {
+  visits = () => api.get<VisitStats>("/visits");
+  track = (dto: VisitDto) => api.post<null>("/visits", dto);
+  pick = (listingId: string, picked: boolean) => api.patch<string[]>("/me/picks", { listingId, picked });
+}
+
+export const salesService = new SalesService();

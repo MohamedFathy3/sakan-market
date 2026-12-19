@@ -41,13 +41,55 @@ A friendly property discovery guide for people who want to find a good place qui
 
 Use direct, reassuring copy such as “اختار المكان اللي بتحبه” and “وحدتك الجديدة أقرب مما تتخيل”. Avoid inflated claims and keep calls to action concrete.
 
-## Architecture
+## Architecture (feature-based)
 
-- `src/domain`: framework-independent Listing model, repository contract, and services.
-- `src/data`: mock listing/article/city data, an in-memory repository, and a DummyJSON adapter selected by `NEXT_PUBLIC_API_BASE_URL`.
-- `src/components`: reusable UI pieces and reference-shaped sections.
-- `src/app`: route composition, metadata, and frontend pages only.
+مفيش `src`: فولدر `app` هو اللي بيحدد الـ routes، وفولدر `features/<name>` فيه كل ميزة بالكامل. الكود المشترك بس برة.
+
+```
+features/<name>/
+  schemas/        Zod: مصدر الحقيقة للـ validation والـ types
+  types/          الأنواع مشتقة من الـ schemas بـ z.infer
+  domain/         منطق الشغل من غير React ولا Next ولا axios (listings: PricingCalculator, BookingPolicy, ListingFilter ...)
+  repositories/   interfaces + تنفيذات (listings)
+  services/       كلاسات للواجهة بتكلم الـ API (extends BaseService أو class بسيط)
+  server/         كلاسات السيرفر + composition root في index.ts (server-only)
+  hooks/          React Query
+  components/     مكونات الواجهة الخاصة بالميزة
+```
+
+| Feature | كلاسات السيرفر |
+|---|---|
+| listings | `PublicListingService`, `ListingCommandService`, `ListingAccess`, `StoreAvailabilityChecker` |
+| bookings | `BookingService`, `BookingAccess`, `AvailabilityCalendar` |
+| auth | `AuthService`, `SessionManager`, `PasswordHasher`, `UserPresenter`, `PartnerDiscount`, `UserRepository` |
+| promos | `PromoService` (ملكية، تفرد الكود، صلاحية الاستخدام) |
+| banners | `BannerPolicy` + `CrudController`, `BannerFactory` |
+| activities | `ActivityService`, `ActivityFilter` |
+| cities / areas | `CityPolicy` / `AreaPolicy` + `CrudController` |
+| cleaning | `CleaningService` |
+| sales | `SalesService` (الزيارات والاختيارات) |
+| uploads | `UploadService`, `ImageSniffer` |
+
+## Request flow
+
+`app/api/**/route.ts` (رفيع) → `parseBody(zodSchema)` → service/controller من الـ composition root → repository. الأخطاء بتترمي كـ `HttpError` والـ `handle()` بتحولها لرد JSON موحد.
+
+## SOLID في الكود
+
+- **S**: كل كلاس ليه شغلة واحدة: `PasswordHasher` للتشفير، `SessionManager` للجلسة، `PromoService` للأكواد، `PricingCalculator` للأسعار.
+- **O**: كنترولر `CrudController` ثابت، وكل نوع جديد = `CrudPolicy` جديدة (مدن، مناطق، إعلانات). فلتر جديد = Specification جديدة.
+- **L**: أي `ListingReader` أو `Repository` (in-memory أو remote) يشتغل مكان التاني.
+- **I**: `ListingReader` للقراءة و`ListingWriter` للكتابة، و`UserRepository` صغير ومحدد.
+- **D**: الخدمات بتاخد اعتماداتها في الـ constructor كـ interfaces، و`features/*/server/index.ts` هو المكان الوحيد اللي بيوصلها بالـ `store`.
 
 ## Data source seam
 
-The current demo points to DummyJSON through `NEXT_PUBLIC_API_BASE_URL` and maps its response into the listing model. The adapter falls back to the local mock dataset when the remote endpoint is unavailable. Replacing the URL and mapper is isolated to `src/data`, so React components do not know whether data came from the demo API or a future production backend.
+`features/listings/server/index.ts` بيختار `RemoteListingRepository` لو `API_URL` متحدد، وغير كده `InMemoryListingRepository` على الـ store. الأنشطة بنفس الفكرة. لما تيجي قاعدة بيانات حقيقية بنكتب repositories جديدة من غير ما نلمس الـ services.
+
+## Shared
+
+`lib` (date, text, pricing, api-client, server/store, server/errors, server/crud)، `components` (ui, forms, dashboard العامة)، `services/base.service.ts`، `config`، `schemas/common.ts`.
+
+## Thin app routes
+
+`app/**/page.tsx` فيها `export default XPage` + `metadata` فقط. جسم الصفحة في `features/<f>/views/*-page.tsx`، وحقول الفورم والثوابت في `features/<f>/config`، والحسابات في `features/<f>/domain` (كلاسات زي `BookingStats` و`OverviewStats` و`ListingDetailsPresenter`)، والـ hooks في `features/<f>/hooks`. الـ shell بتاع الداشبورد في `features/dashboard`.
