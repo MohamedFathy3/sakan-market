@@ -5,6 +5,7 @@ import { RoleOnly } from "@/features/auth/components/can";
 import { Button } from "@/components/ui/button";
 import { siteConfig } from "@/config/site";
 import { useAuth } from "@/features/auth/context/auth-context";
+import { priceUnit } from "@/features/listings/domain/rent-period";
 import { useMyListings } from "@/features/listings/hooks/use-listings";
 import { UnitFilters, useUnitFilters } from "@/features/sales/components/unit-filters";
 import { usePicks } from "@/features/sales/hooks/use-picks";
@@ -50,7 +51,7 @@ export function LinksPage() {
                     <img src={l.imageUrl} alt="" />
                     <div>
                       <h2>{l.title}</h2>
-                      <p>{l.city} • {formatPrice(l.price)}{l.purpose === "rent" && " / الليلة"}{l.commission ? ` • عمولتك ${l.commission}٪` : ""}</p>
+                      <p>{l.city} • {[formatPrice(l.price), priceUnit(l)].filter(Boolean).join(" ")}{l.commission ? ` • عمولتك ${l.commission}٪` : ""}</p>
                       <label className="flex items-center gap-2 text-sm font-bold">
                         <input type="checkbox" className="!w-auto" checked={picks.includes(l.id)} onChange={(e) => toggle(l.id, e.target.checked)} />
                         في بروفايلي

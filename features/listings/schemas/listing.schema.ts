@@ -61,11 +61,12 @@ export const listingSchema = z.object({
     .refine((v) => splitLines(v).every((l) => l.split("|")[0].trim().length >= 2 && l.split("|")[0].trim().length <= 60), "اسم الخدمة من 2 لـ 60 حرف")
     .refine((v) => splitLines(v).every((l) => !l.includes("|") || /^\d{1,9}$/.test(l.split("|")[1].trim())), "السعر بعد | لازم يكون رقم، مثال: تنظيف يومي | 300")
     .optional(),
-  // تفاصيل البيع (كلها اختيارية)
+  // تفاصيل البيع (كلها اختيارية)، والفرش للبيع والإيجار
   ownership: choice(["primary", "resale"]),
   completion: choice(["ready", "offplan"]),
   finishing: choice(["finished", "semi", "none"]),
   furnished: choice(["yes", "no"]),
+  rentPeriod: choice(["daily", "monthly", "both"]), // للإيجار بس، وغير المفروش monthly بس
   payment: choice(["cash", "installment", "both"]),
   downPayment: money.optional(),
 });

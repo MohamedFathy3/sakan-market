@@ -16,7 +16,7 @@ export type StayPolicy = z.infer<typeof staySchema>;
 
 export interface Listing extends Omit<CreateListingDto, "price"> {
   id: string;
-  price: number; // 0 = لسه متحددش
+  price: number; // البيع: الإجمالي، الإيجار: الليلة، أو الشهر لو بالشهر بس. 0 = لسه متحددش
   ownerId: string;
   contactPhone: string;
   status: ListingStatus;
@@ -55,7 +55,7 @@ export const DETAIL_LABELS = {
   ownership: { label: "الملكية", values: { primary: "أول بيع", resale: "إعادة بيع" } },
   completion: { label: "حالة البناء", values: { ready: "جاهز", offplan: "تحت الإنشاء" } },
   finishing: { label: "التشطيب", values: { finished: "متشطب", semi: "نص تشطيب", none: "من غير تشطيب" } },
-  furnished: { label: "الفرش", values: { yes: "مفروش", no: "من غير فرش" } },
+  furnished: { label: "الفرش", values: { yes: "مفروش", no: "غير مفروش" } },
   payment: { label: "طريقة الدفع", values: { cash: "كاش", installment: "تقسيط", both: "كاش أو تقسيط" } },
 } as const;
 export type DetailKey = keyof typeof DETAIL_LABELS;

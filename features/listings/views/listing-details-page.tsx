@@ -20,6 +20,7 @@ import { Icon, PropertyGrid } from "@/features/listings/components/property-card
 import { AboutText, AmenityList } from "@/features/listings/components/unit-about";
 import { PhoneButton, ShareButton } from "@/features/listings/components/unit-actions";
 import { BookingPolicy } from "@/features/listings/domain/booking-policy";
+import { priceUnit } from "@/features/listings/domain/rent-period";
 import { ListingDetailsPresenter } from "@/features/listings/domain/listing-details-presenter";
 import { publicListingService } from "@/features/listings/server";
 import { TYPE_LABELS } from "@/features/listings/types/listing.types";
@@ -53,7 +54,7 @@ export async function ListingDetailsPage({ params, searchParams }: Props) {
   const all = await publicListingService.list();
   const view = new ListingDetailsPresenter(listing);
   const { sameOwner, similar } = view.related(all);
-  const { isRent: rent, images, amenities, services, highlights } = view;
+  const { isRent: rent, isNightly: nightly, images, amenities, services, highlights } = view;
   const details = view.details();
   const host = listing.ownerName ?? siteConfig.name;
   const { terms, stay: policy } = listing;
@@ -68,8 +69,8 @@ export async function ListingDetailsPage({ params, searchParams }: Props) {
   return (
     <SiteShell whatsapp={whatsapp}>
       <RefTracker refId={query.ref} listingId={listing.id} />
-      <StayProvider key={listing.id} listing={listing} booked={rent ? availabilityCalendar.confirmedRanges(listing.id) : []} initial={stay}>
-        <div className={`details-page unit-page ${rent ? "has-bar" : ""}`}>
+      <StayProvider key={listing.id} listing={listing} booked={nightly ? availabilityCalendar.confirmedRanges(listing.id) : []} initial={stay}>
+        <div className={`details-page unit-page ${nightly ? "has-bar" : ""}`}>
           <header className="wrap unit-top">
             <nav aria-label="مسار الصفحة">
               {view.crumbs.map((crumb) => <Link key={crumb.href} href={crumb.href}>{crumb.label}</Link>)}
@@ -101,16 +102,6 @@ export async function ListingDetailsPage({ params, searchParams }: Props) {
                 </div>
                 <span className="agent-avatar">{host.charAt(0)}</span>
               </section>
-              {highlights.length > 0 && (
-                <ul className="unit-section unit-highlights">
-                  {highlights.map((item) => (
-                    <li key={item.title}>
-                      <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d={HIGHLIGHT_ICONS[item.icon]} /></svg>
-                      <div><strong>{item.title}</strong>{item.text && <p>{item.text}</p>}</div>
-                    </li>
-                  ))}
-                </ul>
-              )}
               <section className="unit-section">
                 <h2>عن الوحدة</h2>
                 <AboutText text={listing.description} />
@@ -121,7 +112,7 @@ export async function ListingDetailsPage({ params, searchParams }: Props) {
                   <AmenityList items={amenities} />
                 </section>
               )}
-              {rent && <StayCalendar />}
+              {nightly && <StayCalendar />}
               {details.length > 1 && (
                 <section className="unit-section">
                   <h2>التفاصيل</h2>
@@ -142,21 +133,6 @@ export async function ListingDetailsPage({ params, searchParams }: Props) {
                     ))}
                   </ul>
                   <p className="muted-note">الخدمات المدفوعة بتتحاسب مع صاحب الوحدة بشكل منفصل عن إجمالي الحجز.</p>
-                </section>
-              )}
-              {rent && (
-                <section className="unit-section">
-                  <h2>الأسعار</h2>
-                  <table className="price-table">
-                    <tbody>
-                      <tr><th>سعر الليلة (أيام الأسبوع)</th><td>{formatPrice(listing.price)}</td></tr>
-                      {listing.pricing?.weekend && <tr><th>الويكند (الخميس والجمعة والسبت)</th><td>{formatPrice(listing.pricing.weekend)}</td></tr>}
-                      {listing.pricing?.monthly && <tr><th>الإيجار الشهري</th><td>{formatPrice(listing.pricing.monthly)} / الشهر</td></tr>}
-                      {listing.pricing?.occasions.map((o) => (
-                        <tr key={o.id}><th>{o.name} <small dir="ltr">{o.from} → {o.to}</small></th><td>{formatPrice(o.price)}</td></tr>
-                      ))}
-                    </tbody>
-                  </table>
                 </section>
               )}
               {rent && terms && (terms.deposit > 0 || terms.insuranceType !== "none" || terms.methods.length > 0 || terms.cancellation) && (
@@ -188,21 +164,26 @@ export async function ListingDetailsPage({ params, searchParams }: Props) {
                   <ul className="stay-rules">{view.houseRules.map((rule) => <li key={rule}>{rule}</li>)}</ul>
                 </section>
               )}
-              {view.cleaningRules.length > 0 && (
-                <section className="unit-section">
-                  <h2>لوائح التنظيف</h2>
-                  <ul className="stay-rules">{view.cleaningRules.map((rule) => <li key={rule}>{rule}</li>)}</ul>
-                </section>
+              {highlights.length > 0 && (
+                <ul className="unit-section unit-highlights">
+                  {highlights.map((item) => (
+                    <li key={item.title}>
+                      <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d={HIGHLIGHT_ICONS[item.icon]} /></svg>
+                      <div><strong>{item.title}</strong>{item.text && <p>{item.text}</p>}</div>
+                    </li>
+                  ))}
+                </ul>
               )}
             </div>
 
             <aside className="unit-aside">
-              {rent ? (
+              {nightly ? (
                 <BookingCard>{contact}</BookingCard>
               ) : (
                 <div className="unit-card-box">
-                  <strong className="unit-price"><PartnerPrice price={listing.price} /></strong>
-                  {listing.downPayment && <span className="down-payment">مقدم {formatPrice(listing.downPayment)}</span>}
+                  <strong className="unit-price"><PartnerPrice price={listing.price} unit={priceUnit(listing)} /></strong>
+                  {rent && <span className="down-payment">إيجار شهري، بيتفق عليه مع صاحب الوحدة</span>}
+                  {!rent && listing.downPayment && <span className="down-payment">مقدم {formatPrice(listing.downPayment)}</span>}
                   {contact}
                 </div>
               )}
@@ -229,7 +210,7 @@ export async function ListingDetailsPage({ params, searchParams }: Props) {
             </section>
           )}
         </div>
-        {rent && <><BookingBar /><Booking referrer={ref} /></>}
+        {nightly && <><BookingBar /><Booking referrer={ref} /></>}
       </StayProvider>
     </SiteShell>
   );

@@ -12,6 +12,7 @@ import { RoleOnly } from "@/features/auth/components/can";
 import { Card } from "@/components/ui/card";
 import { useListing, useListingMutations } from "@/features/listings/hooks/use-listings";
 import { SELLERS } from "@/features/auth/domain/roles";
+import { rentPeriodOf } from "@/features/listings/domain/rent-period";
 import type { Listing } from "@/features/listings/types/listing.types";
 
 const TABS = { details: "التفاصيل", prices: "الأسعار", calendar: "التقويم", settings: "الإعدادات" };
@@ -41,14 +42,16 @@ function Manage({ listing }: { listing: Listing }) {
             submitLabel="حفظ التفاصيل"
             onSubmit={async (dto) => {
               setSaved(false);
-              await update.mutateAsync({ id: listing.id, dto });
+              const updated = await update.mutateAsync({ id: listing.id, dto });
               setSaved(true);
+              // نظام الإيجار اتغير والسعر محتاج يتحدد من جديد
+              if (!updated.price) setTab("prices");
             }}
           />
           {saved && <p role="status" className="mt-3 text-center font-bold text-primary">اتحفظ ✓</p>}
         </Card>
       )}
-      {tab === "prices" && <PriceEditor listing={listing} />}
+      {tab === "prices" && <PriceEditor key={rentPeriodOf(listing)} listing={listing} />}
       {tab === "calendar" && <BookingsCalendar listingId={listing.id} />}
       {tab === "settings" && <UnitSettings listing={listing} />}
       </div>

@@ -1457,6 +1457,7 @@
   .unit-aside { display: grid; min-width: 0; gap: 22px; }
   .unit-card-box { display: grid; gap: 12px; border: 1px solid var(--line); border-radius: 16px; background: #fff; padding: 22px; box-shadow: 0 10px 34px rgb(15 44 69 / .12); }
   .unit-price { color: var(--ink); font-size: 23px; font-weight: 800; }
+  .unit-monthly { color: #56607a; font-size: 14px; }
   .unit-price small { font-size: 14px; font-weight: 500; }
   .stay-box { display: grid; grid-template-columns: 1fr 1fr; border: 1px solid #cfd5df; border-radius: 11px; }
   .stay-box > * { display: grid; gap: 2px; border: 0; background: none; padding: 10px 13px; color: var(--ink); font-size: 14px; font-weight: 600; text-align: start; cursor: pointer; }

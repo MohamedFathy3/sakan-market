@@ -5,6 +5,7 @@ import type { PartnerDiscount } from "@/features/auth/server/partner-discount";
 import type { UserRepository } from "@/features/auth/server/user.repository";
 import { BookingPolicy } from "@/features/listings/domain/booking-policy";
 import { PricingCalculator } from "@/features/listings/domain/pricing-calculator";
+import { priceKind } from "@/features/listings/domain/rent-period";
 import type { PublicListingService } from "@/features/listings/server/public-listing.service";
 import type { Listing } from "@/features/listings/types/listing.types";
 import type { PromoService } from "@/features/promos/server/promo.service";
@@ -37,6 +38,7 @@ export class BookingService {
   async create(dto: CreateBookingDto, viewer: User | null): Promise<Booking> {
     const listing = await this.listings.get(dto.listingId);
     if (!listing || listing.purpose !== "rent") throw HttpError.notFound("الوحدة دي مش متاحة للحجز");
+    if (priceKind(listing) !== "night") throw HttpError.invalid("الوحدة دي إيجارها بالشهر، كلّم صاحبها عشان تتفق معاه");
     const price = new PricingCalculator(listing).quote(dto.checkIn, dto.checkOut);
     const policy = new BookingPolicy(listing);
     this.assertStayAllowed(listing, policy, dto, price.nights);

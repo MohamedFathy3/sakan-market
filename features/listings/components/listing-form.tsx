@@ -2,6 +2,7 @@
 import { z } from "zod";
 import { listingSchema } from "../schemas/listing.schema";
 import { useEffect, useState } from "react";
+import { RENT_PERIOD_LABELS, rentPeriodOf } from "../domain/rent-period";
 import { UnitCodeField } from "./unit-code-field";
 import { generateUnitCode } from "../domain/unit-code";
 import { splitLines } from "@/lib/text";
@@ -13,12 +14,12 @@ import { useUnitOptions } from "@/features/unit-options/hooks";
 import { UNIT_OPTION_TYPE_LABELS, type UnitOption, type UnitOptionType } from "@/features/unit-options/types/unit-option.types";
 import { formatPrice } from "@/lib/utils";
 
-// السعر بيتحدد من تاب الأسعار، فمش في الفورم
-const formSchema = listingSchema.omit({ price: true, amenities: true, services: true, cleaningRules: true }).extend({
+// السعر بيتحدد من تاب الأسعار، وصورة الغلاف بتتاخد من أول صورة، فالاتنين مش في الفورم
+const formSchema = listingSchema.omit({ price: true, imageUrl: true, amenities: true, services: true, cleaningRules: true }).extend({
   amenities: z.array(z.string()),
   services: z.array(z.string()),
   cleaningRules: z.array(z.string()),
-});
+}).refine((dto) => dto.purpose !== "rent" || !!dto.furnished, { path: ["furnished"], message: "حدد الوحدة مفروشة ولا لأ" });
 type Dto = z.infer<typeof formSchema>;
 
 const options = (labels: Record<string, string>) => Object.entries(labels).map(([value, label]) => ({ value, label }));
@@ -61,14 +62,23 @@ const fieldsFor = (locations: LocationOption[], unitOptions: UnitOption[]): Fiel
     locations.find((location) => location.active && location.level === level && location.name === name && (!parentId || location.parentId === parentId));
   return [
     { section: BASIC, name: "title", label: "عنوان الإعلان", wide: true },
-    { section: BASIC, name: "purpose", label: "نوع الإعلان", type: "select", options: options(PURPOSE_LABELS) },
+    { section: BASIC, name: "purpose", label: "نوع الإعلان", type: "select", options: options(PURPOSE_LABELS), clearOnChange: ["furnished"] },
+    {
+      section: BASIC, name: "furnished", label: "مفروش ولا غير مفروش؟", type: "select",
+      options: [{ value: "", label: "اختار" }, ...options(DETAIL_LABELS.furnished.values)],
+      clearOnChange: ["rentPeriod"],
+    },
+    {
+      section: BASIC, name: "rentPeriod", label: "نظام الإيجار (غير المفروش بالشهر بس)", type: "select", showWhen: { field: "purpose", equals: "rent" },
+      options: (values) => (values.furnished === "no" ? [{ value: "monthly", label: RENT_PERIOD_LABELS.monthly }] : options(RENT_PERIOD_LABELS)),
+    },
     { section: BASIC, name: "type", label: "نوع الوحدة", type: "select", options: options(TYPE_LABELS) },
     { section: BASIC, name: "rooms", label: "عدد الغرف", type: "number" },
     { section: BASIC, name: "bathrooms", label: "عدد الحمامات", type: "number" },
     { section: BASIC, name: "garages", label: "عدد الجراجات", type: "number" },
     { section: BASIC, name: "area", label: "المساحة (متر)", type: "number" },
     { section: BASIC, name: "guests", label: "أقصى عدد أفراد (اختياري)", type: "number", showWhen: { field: "purpose", equals: "rent" } },
-    ...(Object.keys(DETAIL_LABELS) as DetailKey[]).map((name) => ({
+    ...(Object.keys(DETAIL_LABELS) as DetailKey[]).filter((name) => name !== "furnished").map((name) => ({
       section: BASIC,
       name,
       label: `${DETAIL_LABELS[name].label} (اختياري)`,
@@ -158,6 +168,8 @@ export function ListingForm({ initial, submitLabel, onSubmit }: {
         defaultValues={initial
           ? {
               ...initial,
+              furnished: initial.furnished ?? "",
+              rentPeriod: rentPeriodOf(initial) ?? "",
               governorate,
               gallery: photos,
               amenities: splitLines(initial.amenities),
@@ -165,13 +177,14 @@ export function ListingForm({ initial, submitLabel, onSubmit }: {
               cleaningRules: splitLines(initial.cleaningRules),
             }
           : {
-              title: "", description: "", purpose: "rent", type: "chalet", governorate: "", city: "", zone: "", village: "", phase: "",
-              bathrooms: 1, garages: 0, imageUrl: "", gallery: "", amenities: [], houseRules: "", services: [], cleaningRules: [],
+              title: "", description: "", purpose: "rent", type: "chalet", furnished: "", rentPeriod: "daily", governorate: "", city: "", zone: "", village: "", phase: "",
+              bathrooms: 1, garages: 0, gallery: "", amenities: [], houseRules: "", services: [], cleaningRules: [],
             }}
         submitLabel={submitLabel}
         onSubmit={async (dto) => {
           await onSubmit({
             ...dto,
+            rentPeriod: dto.purpose !== "rent" ? undefined : dto.furnished === "no" ? "monthly" : dto.rentPeriod || "daily",
             amenities: dto.amenities.join("\n"),
             services: dto.services.join("\n"),
             cleaningRules: dto.cleaningRules.join("\n"),

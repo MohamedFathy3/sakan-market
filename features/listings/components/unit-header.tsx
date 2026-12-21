@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { controlClass } from "@/components/ui/input";
 import { siteConfig } from "@/config/site";
+import { priceUnit } from "../domain/rent-period";
 import { useListingMutations } from "../hooks/use-listings";
 import { downloadStory } from "@/lib/story-image";
 import { formatPrice } from "@/lib/utils";
@@ -59,7 +60,7 @@ export function UnitHeader({ listing }: { listing: Listing }) {
       <div className="unit-info">
         <h1>{listing.title}</h1>
         <p>{listing.city} • {STATUS_LABELS[listing.status]}</p>
-        <strong>{formatPrice(listing.price)}{listing.purpose === "rent" && <small> / الليلة</small>}</strong>
+        <strong>{listing.price ? formatPrice(listing.price) : "السعر لسه متحددش"}{listing.price > 0 && priceUnit(listing) && <small> {priceUnit(listing)}</small>}</strong>
         <label className="switch">
           <span>{visible ? "ظاهرة على الموقع" : listing.hidden ? "مخفية من الموقع" : "مش ظاهرة لحد ما تتراجع"}</span>
           <input type="checkbox" checked={!listing.hidden} disabled={settings.isPending} onChange={(e) => settings.mutate({ id: listing.id, hidden: !e.target.checked })} />

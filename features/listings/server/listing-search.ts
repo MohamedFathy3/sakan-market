@@ -2,6 +2,7 @@ import "server-only";
 import { addDays, today } from "@/lib/date";
 import { splitLines } from "@/lib/text";
 import { ListingFilter, type AvailabilityChecker } from "../domain/listing-filter";
+import { priceKind } from "../domain/rent-period";
 import type { Listing, ListingFilters, ListingType } from "../types/listing.types";
 
 export interface Stay { checkIn: string; checkOut: string }
@@ -54,8 +55,8 @@ function facetsOf(listings: Listing[]): ListingFacets {
   const counts = new Map<string, number>();
   listings.forEach((l) => new Set(splitLines(l.amenities)).forEach((name) => counts.set(name, (counts.get(name) ?? 0) + 1)));
   const prices = listings.map((l) => l.price).filter((price) => price > 0);
-  // سعر الليلة وسعر البيع مينفعش يبقوا على نفس الشريط
-  const comparable = new Set(listings.map((l) => l.purpose)).size === 1 && new Set(prices).size > 1;
+  // سعر الليلة والشهر والبيع مينفعش يبقوا على نفس الشريط
+  const comparable = new Set(listings.map(priceKind)).size === 1 && new Set(prices).size > 1;
   const step = listings[0]?.purpose === "sale" ? 50_000 : 100;
   return {
     types: [...new Set(listings.map((l) => l.type))],

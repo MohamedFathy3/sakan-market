@@ -1,7 +1,10 @@
 import { addDays, isWeekend, nightsBetween } from "@/lib/date";
 import type { Listing } from "../types/listing.types";
+import { priceKind } from "./rent-period";
 
-export type Priced = Pick<Listing, "price" | "pricing">;
+export type Priced = Pick<Listing, "price" | "pricing"> & Partial<Pick<Listing, "purpose" | "furnished" | "rentPeriod">>;
+
+const MONTH_NIGHTS = 30;
 
 export interface Quote {
   nights: number;
@@ -16,6 +19,8 @@ export class PricingCalculator {
   // الأولوية: المناسبة الخاصة ← سعر الشهر (ويكند/عادي) ← سعر الويكند العام ← السعر الأساسي
   nightPrice(date: string): number {
     const { price, pricing } = this.listing;
+    // اللي بالشهر بس: تقدير لليلة من سعر الشهر (لتقويم صاحب الوحدة والحجز اليدوي)
+    if (priceKind(this.listing) === "month") return Math.round(price / MONTH_NIGHTS);
     const occasion = pricing?.occasions.find((o) => date >= o.from && date <= o.to);
     if (occasion) return occasion.price;
     const month = pricing?.months[String(new Date(date).getUTCMonth() + 1)];

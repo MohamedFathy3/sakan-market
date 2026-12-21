@@ -37,6 +37,7 @@ export function BookingCard({ children }: { children: ReactNode }) {
   return (
     <div className="unit-card-box">
       <strong className="unit-price"><PartnerPrice price={nightly} unit={rates.size > 1 ? "متوسط الليلة" : "/ الليلة"} /></strong>
+      {listing.pricing?.monthly && <span className="unit-monthly">أو <PartnerPrice price={listing.pricing.monthly} unit="/ الشهر" />، بالاتفاق مع صاحب الوحدة</span>}
       <div className="stay-box">
         <button type="button" onClick={open}><small>الوصول</small>{checkIn ? short(checkIn) : "اختار التاريخ"}</button>
         <button type="button" onClick={open}><small>المغادرة</small>{checkOut ? short(checkOut) : "اختار التاريخ"}</button>

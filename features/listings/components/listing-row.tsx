@@ -9,6 +9,7 @@ import { splitLines } from "@/lib/text";
 import { whatsappUrl } from "@/lib/utils";
 import { listingImages } from "../domain/listing-images";
 import { PricingCalculator } from "../domain/pricing-calculator";
+import { priceKind, priceUnit } from "../domain/rent-period";
 import type { Stay } from "../server/listing-search";
 import { PURPOSE_LABELS, type Listing } from "../types/listing.types";
 import { CardGallery } from "./card-gallery";
@@ -16,7 +17,7 @@ import { Icon } from "./property-card";
 
 // كارت بالعرض لصفحة النتايج. shifted: الوحدة مش متاحة في تواريخ العميل، ودي أقرب تواريخ متاحة
 export function ListingRow({ listing, stay, shifted = false, referrer, eager = false }: { listing: Listing; stay?: Stay; shifted?: boolean; referrer?: string; eager?: boolean }) {
-  const rent = listing.purpose === "rent";
+  const nightly = priceKind(listing) === "night";
   const query = new URLSearchParams({ ...stay, ...(referrer ? { ref: referrer } : {}) }).toString();
   const href = `/listings/${listing.id}${query ? `?${query}` : ""}`;
   const dates = stay && formatStay(stay.checkIn, stay.checkOut);
@@ -45,11 +46,11 @@ export function ListingRow({ listing, stay, shifted = false, referrer, eager = f
         </ul>
         <p className="listing-row-place"><Icon name="pin" /> {place} • {PURPOSE_LABELS[listing.purpose]}</p>
         <div className="listing-row-price">
-          <strong><PartnerPrice price={quote ? Math.round(quote.total / quote.nights) : listing.price} unit={rent ? "/ الليلة" : undefined} /></strong>
+          <strong><PartnerPrice price={quote ? Math.round(quote.total / quote.nights) : listing.price} unit={priceUnit(listing)} /></strong>
           {quote && <small>{nightsLabel(quote.nights)}: <PartnerPrice price={quote.total} /></small>}
         </div>
         <div className="listing-row-actions">
-          <Link href={href} className={shifted ? "is-outline" : "is-primary"}>{shifted ? `غيّر التواريخ لـ ${dates}` : rent ? "احجز الآن" : "شوف التفاصيل"}</Link>
+          <Link href={href} className={shifted ? "is-outline" : "is-primary"}>{shifted ? `غيّر التواريخ لـ ${dates}` : nightly ? "احجز الآن" : "شوف التفاصيل"}</Link>
           <a href={whatsappUrl(listing, siteConfig.url, referrer, dates ? [`التواريخ: ${dates}`] : [])} target="_blank" rel="noopener noreferrer"><WhatsappIcon size={16} /> كلّم المعلن</a>
         </div>
       </div>

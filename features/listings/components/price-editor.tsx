@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useListingMutations } from "../hooks/use-listings";
 import { formatPrice } from "@/lib/utils";
+import { RENT_PERIOD_LABELS, rentPeriodOf } from "../domain/rent-period";
 import { pricingSchema, settingsSchema } from "../schemas/listing.schema";
 import type { Listing, Pricing } from "../types/listing.types";
 
@@ -13,10 +14,12 @@ const num = (value: string) => (value === "" ? undefined : Number(value));
 export function PriceEditor({ listing }: { listing: Listing }) {
   const { settings } = useListingMutations();
   const dialog = useRef<HTMLDialogElement>(null);
-  const [price, setPrice] = useState(String(listing.price));
+  const [price, setPrice] = useState(listing.price ? String(listing.price) : "");
   const [pricing, setPricing] = useState<Pricing>(listing.pricing ?? { months: {}, occasions: [] });
   const [message, setMessage] = useState("");
   const rent = listing.purpose === "rent";
+  const period = rentPeriodOf(listing);
+  const nightly = period === "daily" || period === "both";
   const [commission, setCommission] = useState(String(listing.commission ?? 0));
   const [weekendOn, setWeekendOn] = useState(listing.pricing?.weekend != null);
 
@@ -28,10 +31,12 @@ export function PriceEditor({ listing }: { listing: Listing }) {
     change({ months: { ...pricing.months, [month]: { ...pricing.months[month], [key]: num(value) } } });
 
   const save = async () => {
-    const checked = pricingSchema.safeParse(pricing);
+    // سعر الشهر بيتحفظ هنا لو "الاتنين" بس، ولو بالشهر بس بيبقى هو السعر الأساسي
+    const checked = pricingSchema.safeParse({ ...pricing, monthly: period === "daily" ? undefined : pricing.monthly });
     const rules = settingsSchema.safeParse({ commission: Number(commission) || 0 });
     if (!rules.success) return setMessage(rules.error.issues[0].message);
     if (!checked.success || !(Number(price) > 0)) return setMessage("راجع الأرقام: الأسعار لازم تكون أكبر من صفر، والمناسبات محتاجة سعر وتاريخ صحيح.");
+    if (period === "both" && !checked.data.monthly) return setMessage("اكتب سعر الشهر كمان، أو غيّر نظام الإيجار لـ «باليوم» من تاب التفاصيل.");
     try {
       await settings.mutateAsync({ id: listing.id, price: Number(price), ...rules.data, ...(rent && { pricing: checked.data }) });
       setMessage("اتحفظ ✓");
@@ -52,13 +57,14 @@ export function PriceEditor({ listing }: { listing: Listing }) {
     <div className={rent ? "price-grid" : "grid gap-4"}>
       <section className="panel price-main">
         <h2>{rent ? "آخر خطوة: السعر" : "سعر البيع"}</h2>
+        {period && <p className="mb-3 text-sm text-muted">نظام الإيجار: <b>{RENT_PERIOD_LABELS[period]}</b>{listing.furnished === "no" ? " (غير مفروش)" : ""}. بيتغير من تاب التفاصيل.</p>}
         <div className="price-card">
-          <input type="number" min="1" className="price-big" value={price} aria-label={rent ? "سعر الليلة" : "سعر البيع"} onChange={(e) => { setPrice(e.target.value); setMessage(""); }} />
+          <input type="number" min="1" className="price-big" value={price} placeholder="اكتب السعر" aria-label={!rent ? "سعر البيع" : nightly ? "سعر الليلة" : "سعر الشهر"} onChange={(e) => { setPrice(e.target.value); setMessage(""); }} />
           <span>جنيه</span>
-          <small>{rent ? "في الليلة، من الأحد للأربعاء" : "إجمالي سعر الوحدة"}</small>
+          <small>{!rent ? "إجمالي سعر الوحدة" : nightly ? "في الليلة، من الأحد للأربعاء" : "في الشهر"}</small>
         </div>
 
-        {rent && (
+        {nightly && (
           <>
             <div className="price-card is-toggle">
               <label className="switch">
@@ -72,12 +78,11 @@ export function PriceEditor({ listing }: { listing: Listing }) {
               )}
             </div>
 
-            <div className="price-card">
+            {period === "both" && <div className="price-card">
               <input type="number" min="1" className="price-big" value={pricing.monthly ?? ""} placeholder="—" aria-label="سعر الشهر" onChange={(e) => change({ monthly: num(e.target.value) })} />
               <span>جنيه</span>
               <small>في الشهر</small>
-            </div>
-            <p className="text-xs text-muted">أقل مدة والشهور اللي بتأجر فيها بالشهر بتحددهم بعدين من صفحة الوحدة.</p>
+            </div>}
           </>
         )}
       </section>
@@ -87,7 +92,7 @@ export function PriceEditor({ listing }: { listing: Listing }) {
         <label className="field max-w-xs">عمولة المسوق (٪)<Input type="number" min="0" max="50" value={commission} onChange={(e) => { setCommission(e.target.value); setMessage(""); }} /></label>
       </section>
 
-      {rent && (
+      {nightly && (
         <>
           <section className="panel price-seasons">
             <h2>أسعار المواسم</h2>

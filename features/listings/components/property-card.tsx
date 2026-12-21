@@ -5,6 +5,7 @@ import { FavoriteButton } from "@/features/favorites/components/favorite-button"
 import { formatNumber } from "@/lib/number-format";
 import { timeAgo, whatsappUrl } from "@/lib/utils";
 import { listingImages } from "../domain/listing-images";
+import { priceUnit } from "../domain/rent-period";
 import { CardGallery } from "./card-gallery";
 import { PURPOSE_LABELS, type Listing } from "../types/listing.types";
 
@@ -51,7 +52,7 @@ export function PropertyCard({
           </div>
         {listing.elite ? <span className="property-tag is-elite">Elite</span> : (listing.badge || listing.featured) && <span className="property-tag">{listing.badge || "مميز"}</span>}
         <span className="property-purpose">{PURPOSE_LABELS[listing.purpose]}</span>
-        <span className="property-price"><PartnerPrice price={listing.price} unit={listing.purpose === "rent" ? "/ الليلة" : undefined} /></span>
+        <span className="property-price"><PartnerPrice price={listing.price} unit={priceUnit(listing)} /></span>
         <FavoriteButton listingId={listing.id} title={listing.title} />
         <div className="property-actions">
           <a href={whatsappUrl(listing, siteConfig.url)} target="_blank" rel="noopener noreferrer" title="واتساب" aria-label="واتساب"><Icon name="chat" /></a>
