@@ -4,7 +4,7 @@ import { splitLines } from "@/lib/text";
 const optionalDate = z.iso.date().or(z.literal("")).optional();
 const safeLink = (v: string) => /^https?:\/\//.test(v) || /^\/(?!\/)/.test(v);
 
-export const PLACEMENTS = ["home", "listings", "unit-top", "unit-side", "float"] as const;
+export const PLACEMENTS = ["home", "listings", "grid", "unit-top", "unit-side", "float"] as const;
 export const FLOAT_PAGES = ["all", "home", "listings", "unit"] as const;
 
 export const bannerSchema = z.object({

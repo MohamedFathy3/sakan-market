@@ -1,29 +1,32 @@
 import { BannerStrip } from "@/features/banners/components/banner-strip";
+import { SponsoredCards } from "@/features/banners/components/sponsored-card";
 import { PageBanner } from "@/components/page-banner";
-import { PropertyGrid } from "@/features/listings/components/property-card";
-import { SearchPanel } from "@/features/listings/components/search-panel";
 import { SiteShell } from "@/components/site-shell";
-import { listingFiltersSchema } from "@/features/listings/schemas/listing.schema";
+import { DateStrip } from "@/features/listings/components/date-strip";
+import { ListingResults } from "@/features/listings/components/listing-results";
+import { SearchPanel } from "@/features/listings/components/search-panel";
+import { listingHeading } from "@/features/listings/domain/listing-heading";
+import { parseListingFilters } from "@/features/listings/schemas/listing.schema";
 import { publicListingService } from "@/features/listings/server";
 
 type Props = { searchParams: Promise<Record<string, string | string[] | undefined>> };
 
+const PATH = "/listings";
+
 export async function ListingsPage({ searchParams }: Props) {
-  const params = await searchParams;
-  const filters = listingFiltersSchema.parse(Object.fromEntries(Object.entries(params).map(([key, value]) => [key, Array.isArray(value) ? undefined : value])));
-  const { cities, phases, listings } = await publicListingService.listWithFacets(filters);
+  const filters = parseListingFilters(await searchParams);
+  const { cities, phases, result } = await publicListingService.search(filters);
+  const { title, crumbs } = listingHeading(filters);
   return (
     <SiteShell>
       <div className="listing-page">
-        <PageBanner title="كل الوحدات" crumbs={[{ label: "الوحدات" }]}>
+        <PageBanner title={title} crumbs={crumbs}>
           <p>اختار من بين وحدات للبيع والإيجار.</p>
         </PageBanner>
         <div className="wrap banner-overlap"><SearchPanel {...filters} cities={cities} phases={phases} /></div>
+        <div className="wrap"><DateStrip dates={result.dates} filters={filters} basePath={PATH} /></div>
         <BannerStrip placement="listings" />
-        <section className="wrap listing-results">
-          <p className="result-count">{listings.length} وحدة متاحة</p>
-          <PropertyGrid listings={listings} query={filters.checkIn ? `?checkIn=${filters.checkIn}&checkOut=${filters.checkOut}${filters.guests ? `&guests=${filters.guests}` : ""}` : ""} />
-        </section>
+        <ListingResults result={result} filters={filters} basePath={PATH} sponsored={<SponsoredCards />} />
       </div>
     </SiteShell>
   );

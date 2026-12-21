@@ -1,3 +1,4 @@
+import { LIST_SEPARATORS } from "../domain/listing-search-params";
 import { z } from "zod";
 import { splitLines } from "@/lib/text";
 
@@ -149,17 +150,38 @@ const text = z.string().trim().transform((v) => v || undefined).optional().catch
 const positive = z.coerce.number().positive().optional().catch(undefined);
 const date = z.iso.date().optional().catch(undefined);
 
+// كذا قيمة في متغير واحد: type=chalet,villa
+const list = <T extends string>(separator: string, allowed?: readonly T[]) =>
+  z.string().max(500).transform((value) => {
+    const items = [...new Set(value.split(separator).map((item) => item.trim()).filter(Boolean))] as T[];
+    const valid = allowed ? items.filter((item) => allowed.includes(item)) : items;
+    return valid.length ? valid : undefined;
+  }).optional().catch(undefined);
+const upTo = (max: number) => z.coerce.number().int().min(1).max(max).optional().catch(undefined);
+
+// آخر رقم معناه "أو أكتر"
+export const MAX_ROOMS = 5;
+export const MAX_BATHROOMS = 4;
+
 export const listingFiltersSchema = z
   .object({
     q: text,
     city: text,
     phase: text,
     purpose: z.enum(["sale", "rent"]).optional().catch(undefined),
-    type: z.enum(["chalet", "apartment", "villa", "studio"]).optional().catch(undefined),
+    type: list(LIST_SEPARATORS.type, ["chalet", "apartment", "villa", "studio"] as const),
+    minPrice: positive,
     maxPrice: positive,
+    rooms: upTo(MAX_ROOMS),
+    bathrooms: upTo(MAX_BATHROOMS),
+    amenity: list(LIST_SEPARATORS.amenity),
+    availability: list(LIST_SEPARATORS.availability, ["exact", "flex"] as const),
     guests: positive,
     checkIn: date,
     checkOut: date,
   })
   // التاريخين لازم يبقوا مع بعض والمغادرة بعد الوصول
   .transform((f) => (f.checkIn && f.checkOut && f.checkOut > f.checkIn ? f : { ...f, checkIn: undefined, checkOut: undefined }));
+
+export const parseListingFilters = (params: Record<string, string | string[] | undefined>) =>
+  listingFiltersSchema.parse(Object.fromEntries(Object.entries(params).map(([key, value]) => [key, Array.isArray(value) ? undefined : value])));

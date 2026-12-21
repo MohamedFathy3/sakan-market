@@ -59,6 +59,7 @@ export const seedBanners = [
   { id: "bn2", title: "مساحة إعلانية نموذجية", text: "مكان مخصص لإضافة نص الإعلان ورابطه قبل الإطلاق.", image: "/images/modern-living.jpg", link: "/listings/l2", placement: "float" as const, pages: "all" as const, from: "2026-12-01", to: "2027-01-30", active: true },
   { id: "bn3", title: "عينة قبل الإطلاق: تجهيز الوحدات", text: "استبدل هذا النص بمحتوى الإعلان الحقيقي.", image: "/images/luxury-interior.jpg", link: "/listings/l5", placement: "unit-side" as const, pages: "all" as const, from: "2026-12-01", to: "2027-01-30", active: true },
   { id: "bn4", title: "عينة قبل الإطلاق: خدمات التشطيب", text: "استبدل الصورة والوصف والرابط ببيانات الحملة الفعلية.", image: "/images/modern-house.jpg", link: "/listings/l7", placement: "unit-top" as const, pages: "all" as const, from: "2026-12-01", to: "2027-01-30", active: true },
+  { id: "bn5", title: "عينة قبل الإطلاق: كارت إعلان", text: "كارت ممول وسط الوحدات. استبدل النص والصورة والرابط.", image: "/images/modern-house.jpg", link: "/listings/l3", placement: "grid" as const, pages: "all" as const, from: "2026-12-01", to: "2027-01-30", active: true },
 ];
 
 // أنشطة تجريبية (أسماء ورقم تواصل وهمية)

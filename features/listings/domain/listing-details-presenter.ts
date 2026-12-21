@@ -1,8 +1,10 @@
 import { splitLines } from "@/lib/text";
 import { formatNumber } from "@/lib/number-format";
 import { parseServices } from "../schemas/listing.schema";
-import { DETAIL_LABELS, PURPOSE_LABELS, type DetailKey, type Listing } from "../types/listing.types";
-import { WEEK_DAYS } from "./booking-policy";
+import { DETAIL_LABELS, PURPOSE_LABELS, TYPE_LABELS, type DetailKey, type Listing } from "../types/listing.types";
+import { BookingPolicy, WEEK_DAYS } from "./booking-policy";
+import { listingImages } from "./listing-images";
+import { searchHref } from "./listing-search-params";
 
 export type DetailRow = [label: string, value: string];
 
@@ -11,14 +13,54 @@ export class ListingDetailsPresenter {
   constructor(private readonly listing: Listing) {}
 
   get isRent() { return this.listing.purpose === "rent"; }
-  get images() { return [...new Set([this.listing.imageUrl, ...splitLines(this.listing.gallery)])]; }
+  get images() { return listingImages(this.listing); }
   get amenities() { return splitLines(this.listing.amenities); }
   get services() { return parseServices(this.listing.services); }
   get houseRules() { return splitLines(this.listing.houseRules); }
   get cleaningRules() { return splitLines(this.listing.cleaningRules); }
   // المحافظة ← المدينة ← المنطقة ← القرية ← المرحلة
   get place() { const l = this.listing; return [l.governorate, l.city, l.zone, l.village, l.phase ? `مرحلة ${l.phase}` : ""].filter(Boolean).join(" • "); }
-  get mapUrl() { return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(this.listing.city)}`; }
+  private get mapQuery() { const l = this.listing; return encodeURIComponent([...new Set([l.phase, l.village, l.zone, l.city, l.governorate].filter(Boolean)), "مصر"].join("، ")); }
+  get mapUrl() { return `https://www.google.com/maps/search/?api=1&query=${this.mapQuery}`; }
+  get mapEmbedUrl() { return `https://maps.google.com/maps?q=${this.mapQuery}&z=13&hl=ar&output=embed`; }
+
+  get crumbs() {
+    const { purpose, city, phase } = this.listing;
+    return [
+      { label: this.isRent ? "وحدات للإيجار" : "وحدات للبيع", href: searchHref("/listings", { purpose }) },
+      { label: city, href: searchHref("/listings", { purpose, city }) },
+      ...(phase ? [{ label: phase, href: searchHref("/listings", { purpose, city, phase }) }] : []),
+    ];
+  }
+
+  get summary() {
+    const l = this.listing;
+    return [
+      l.guests && `${formatNumber(l.guests)} أفراد`,
+      l.rooms && `${formatNumber(l.rooms)} غرف`,
+      `${formatNumber(l.bathrooms)} حمام`,
+      `${formatNumber(l.area)} م²`,
+      l.garages && `${formatNumber(l.garages)} جراج`,
+    ].filter(Boolean).join(" • ");
+  }
+
+  // أهم حاجتين تلاتة تهم العميل، من بيانات الوحدة نفسها
+  get highlights() {
+    const { stay, terms, minNights, furnished, completion, payment } = this.listing;
+    const deposit = terms?.deposit ? (terms.depositType === "percent" ? `${formatNumber(terms.deposit)}٪ من الإجمالي` : `${formatNumber(terms.deposit)} جنيه`) : "";
+    const rows: { icon: "clock" | "shield" | "card" | "moon" | "home"; title: string; text: string }[] = [];
+    if (this.isRent) {
+      if (stay?.checkInTime) rows.push({ icon: "clock", title: `الدخول من ${stay.checkInTime}`, text: stay.checkOutTime ? `والخروج قبل ${stay.checkOutTime}.` : "" });
+      if (deposit) rows.push({ icon: "card", title: `الحجز بيتأكد بعربون ${deposit}`, text: `والباقي ${new BookingPolicy(this.listing).balanceText()}.` });
+      if (terms?.cancellation) rows.push({ icon: "shield", title: "شروط الإلغاء", text: terms.cancellation });
+      if ((minNights ?? 1) > 1) rows.push({ icon: "moon", title: `أقل مدة حجز ${formatNumber(minNights!)} ليالي`, text: "" });
+    } else {
+      const label = (key: DetailKey, value?: string) => (value ? (DETAIL_LABELS[key].values as Record<string, string>)[value] : "");
+      if (completion) rows.push({ icon: "home", title: label("completion", completion), text: `${TYPE_LABELS[this.listing.type]} ${label("furnished", furnished)}`.trim() });
+      if (payment) rows.push({ icon: "card", title: `الدفع: ${label("payment", payment)}`, text: "" });
+    }
+    return rows.slice(0, 3);
+  }
 
   get specs() {
     const l = this.listing;

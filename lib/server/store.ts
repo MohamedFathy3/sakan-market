@@ -7,6 +7,7 @@ import type { City } from "@/features/cities/types/city.types";
 import type { LocationOption } from "@/features/locations/types/location.types";
 import type { UnitOption } from "@/features/unit-options/types/unit-option.types";
 import type { Booking } from "@/features/bookings/types/booking.types";
+import type { CleaningLog } from "@/features/cleaning/server/cleaning.service";
 import type { StoredUser } from "@/features/auth/types/auth.types";
 import type { Listing } from "@/features/listings/types/listing.types";
 import type { Banner } from "@/features/banners/types/banner.types";
@@ -18,7 +19,7 @@ const createStore = () => ({
   listings: seedListings.map((l): Listing => ({ ...l })),
   bookings: seedBookings.map((b): Booking => ({ ...b })),
   promos: seedPromos.map((p): Omit<Promo, "used"> => ({ ...p })),
-  cleanings: [] as { id: string; listingId: string; cleanerId: string; at: string }[], // سجل التنظيف
+  cleanings: [] as CleaningLog[], // سجل التنظيف
   activities: seedActivities.map((a): Activity => ({ ...a })),
   cities: seedCities.map((c): City => ({ ...c })),
   areas: seedAreas.map((a): Area => ({ ...a })),
@@ -30,7 +31,7 @@ const createStore = () => ({
 });
 
 // لو شكل الداتا اتغير زود الرقم، عشان dev server ما يفضلش ماسك النسخة القديمة
-const STORE_VERSION = 16;
+const STORE_VERSION = 17;
 
 const globalStore = globalThis as unknown as { mockStore?: { version: number; data: ReturnType<typeof createStore> } };
 if (globalStore.mockStore?.version !== STORE_VERSION) globalStore.mockStore = { version: STORE_VERSION, data: createStore() };

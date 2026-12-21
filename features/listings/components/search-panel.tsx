@@ -1,5 +1,7 @@
 import Form from "next/form";
 import type { ReactNode } from "react";
+import { filterValue } from "../domain/listing-search-params";
+import { DateRangeField } from "./date-range-field";
 import { TYPE_LABELS, type ListingFilters } from "../types/listing.types";
 
 const icon = (d: ReactNode) => (
@@ -23,10 +25,16 @@ function Field({ label, children, icon: i }: { label: string; children: ReactNod
   );
 }
 
+// فلاتر الجنب بتفضل زي ما هي لما العميل يغير البحث من فوق
+const SIDE_FILTERS = ["minPrice", "rooms", "bathrooms", "amenity", "availability"] as const;
+
 // البحث بالـ URL: بيشتغل من السيرفر وينفع للـ SEO والمشاركة
-export function SearchPanel({ q, purpose, city, phase, type, maxPrice, checkIn, checkOut, guests, cities, phases }: ListingFilters & { cities: string[]; phases: string[] }) {
+export function SearchPanel({ cities, phases, action = "/listings", ...filters }: ListingFilters & { cities: string[]; phases: string[]; action?: string }) {
+  const { q, purpose, city, phase, type, maxPrice, checkIn, checkOut, guests } = filters;
+  const types = filterValue("type", type);
   return (
-    <Form action="/listings" className="search-bar" key={[q, purpose, city, phase, type, maxPrice, checkIn, checkOut, guests].join("|")}>
+    <Form action={action} className="search-bar" key={JSON.stringify(filters)}>
+      {SIDE_FILTERS.map((name) => filters[name] !== undefined && <input key={name} type="hidden" name={name} value={filterValue(name, filters[name])} />)}
       <div className="sb-main">
         <Field label="الوجهة" icon={ICONS.pin}>
           <input name="q" defaultValue={q} placeholder="منطقة أو اسم وحدة" aria-label="البحث" />
@@ -43,12 +51,7 @@ export function SearchPanel({ q, purpose, city, phase, type, maxPrice, checkIn, 
             {phases.map((name) => <option key={name}>{name}</option>)}
           </select>
         </Field>
-        <Field label="الوصول" icon={ICONS.cal}>
-          <input type="date" name="checkIn" defaultValue={checkIn} aria-label="الوصول" />
-        </Field>
-        <Field label="المغادرة" icon={ICONS.cal}>
-          <input type="date" name="checkOut" defaultValue={checkOut} aria-label="المغادرة" />
-        </Field>
+        <DateRangeField icon={ICONS.cal} defaultCheckIn={checkIn} defaultCheckOut={checkOut} />
         <Field label="الضيوف" icon={ICONS.user}>
           <input type="number" name="guests" min="1" max="100" defaultValue={guests} placeholder="عدد الأفراد" aria-label="عدد الأفراد" />
         </Field>
@@ -63,8 +66,9 @@ export function SearchPanel({ q, purpose, city, phase, type, maxPrice, checkIn, 
             </label>
           ))}
         </div>
-        <select name="type" defaultValue={type ?? ""} aria-label="نوع الوحدة">
+        <select name="type" defaultValue={types} aria-label="نوع الوحدة">
           <option value="">كل الأنواع</option>
+          {type && type.length > 1 && <option value={types}>{type.map((value) => TYPE_LABELS[value]).join("، ")}</option>}
           {Object.entries(TYPE_LABELS).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
         </select>
         <input type="number" name="maxPrice" min="0" defaultValue={maxPrice} placeholder="أقصى سعر للّيلة" aria-label="أقصى سعر" />

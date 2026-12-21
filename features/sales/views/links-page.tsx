@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { siteConfig } from "@/config/site";
 import { useAuth } from "@/features/auth/context/auth-context";
 import { useMyListings } from "@/features/listings/hooks/use-listings";
+import { UnitFilters, useUnitFilters } from "@/features/sales/components/unit-filters";
 import { usePicks } from "@/features/sales/hooks/use-picks";
 import { formatPrice } from "@/lib/utils";
 
@@ -14,6 +15,7 @@ export function LinksPage() {
   const [copied, setCopied] = useState("");
   const query = useMyListings();
   const { picks, toggle } = usePicks();
+  const unitFilters = useUnitFilters();
   const profile = `${siteConfig.url}/m/${user?.id}`;
   const link = (id: string) => `${siteConfig.url}/listings/${id}?ref=${user?.id}`;
 
@@ -36,28 +38,35 @@ export function LinksPage() {
         </div>
       </section>
       <QueryState query={query}>
-        {(rows) => (
-          <div className="unit-grid">
-            {rows.map((l) => (
-              <article key={l.id} className="unit-card">
-                <img src={l.imageUrl} alt="" />
-                <div>
-                  <h2>{l.title}</h2>
-                  <p>{l.city} • {formatPrice(l.price)}{l.purpose === "rent" && " / الليلة"}{l.commission ? ` • عمولتك ${l.commission}٪` : ""}</p>
-                  <label className="flex items-center gap-2 text-sm font-bold">
-                    <input type="checkbox" className="!w-auto" checked={picks.includes(l.id)} onChange={(e) => toggle(l.id, e.target.checked)} />
-                    في بروفايلي
-                  </label>
-                  <input readOnly dir="ltr" value={link(l.id)} aria-label="اللينك" onFocus={(e) => e.target.select()} />
-                  <div>
-                    <Button onClick={() => copy(l.id, link(l.id))}>{copied === l.id ? "اتنسخ ✓" : "انسخ اللينك"}</Button>
-                    <a href={`https://wa.me/?text=${encodeURIComponent(`${l.title}\n${link(l.id)}`)}`} target="_blank" rel="noopener noreferrer">ابعت واتساب</a>
-                  </div>
-                </div>
-              </article>
-            ))}
-          </div>
-        )}
+        {(all) => {
+          const rows = unitFilters.apply(all, picks);
+          return (
+            <>
+              <UnitFilters all={all} shown={rows.length} state={unitFilters} />
+              {rows.length === 0 && <p className="empty-state">{all.length ? "مفيش وحدات بالفلاتر دي. غيّر فلتر أو امسحهم." : "مفيش وحدات متاحة لسه."}</p>}
+              <div className="unit-grid">
+                {rows.map((l) => (
+                  <article key={l.id} className="unit-card">
+                    <img src={l.imageUrl} alt="" />
+                    <div>
+                      <h2>{l.title}</h2>
+                      <p>{l.city} • {formatPrice(l.price)}{l.purpose === "rent" && " / الليلة"}{l.commission ? ` • عمولتك ${l.commission}٪` : ""}</p>
+                      <label className="flex items-center gap-2 text-sm font-bold">
+                        <input type="checkbox" className="!w-auto" checked={picks.includes(l.id)} onChange={(e) => toggle(l.id, e.target.checked)} />
+                        في بروفايلي
+                      </label>
+                      <input readOnly dir="ltr" value={link(l.id)} aria-label="اللينك" onFocus={(e) => e.target.select()} />
+                      <div>
+                        <Button onClick={() => copy(l.id, link(l.id))}>{copied === l.id ? "اتنسخ ✓" : "انسخ اللينك"}</Button>
+                        <a href={`https://wa.me/?text=${encodeURIComponent(`${l.title}\n${link(l.id)}`)}`} target="_blank" rel="noopener noreferrer">ابعت واتساب</a>
+                      </div>
+                    </div>
+                  </article>
+                ))}
+              </div>
+            </>
+          );
+        }}
       </QueryState>
     </RoleOnly>
   );

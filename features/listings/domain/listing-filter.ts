@@ -1,4 +1,6 @@
-import type { Listing, ListingFilters } from "../types/listing.types";
+import { splitLines } from "@/lib/text";
+import { MAX_BATHROOMS, MAX_ROOMS } from "../schemas/listing.schema";
+import type { Listing, ListingFilters, ListingType } from "../types/listing.types";
 
 // Specification pattern: كل شرط كلاس صغير، والفلتر بيركبهم. شرط جديد = كلاس جديد من غير تعديل القديم (OCP).
 export interface Specification<T> {
@@ -23,8 +25,26 @@ class Phase implements Specification<Listing> {
   isSatisfiedBy(l: Listing) { return !this.value || l.phase === this.value; }
 }
 class Type implements Specification<Listing> {
-  constructor(private readonly value?: string) {}
-  isSatisfiedBy(l: Listing) { return !this.value || l.type === this.value; }
+  constructor(private readonly values?: ListingType[]) {}
+  isSatisfiedBy(l: Listing) { return !this.values || this.values.includes(l.type); }
+}
+class MinPrice implements Specification<Listing> {
+  constructor(private readonly value?: number) {}
+  isSatisfiedBy(l: Listing) { return !this.value || l.price >= this.value; }
+}
+// العدد بالظبط، وآخر اختيار معناه "أو أكتر"
+class Count implements Specification<Listing> {
+  constructor(private readonly field: "rooms" | "bathrooms", private readonly max: number, private readonly value?: number) {}
+  isSatisfiedBy(l: Listing) { return !this.value || (this.value >= this.max ? l[this.field] >= this.max : l[this.field] === this.value); }
+}
+// لازم كل المميزات المختارة تكون موجودة
+class Amenities implements Specification<Listing> {
+  constructor(private readonly values?: string[]) {}
+  isSatisfiedBy(l: Listing) {
+    if (!this.values) return true;
+    const owned = splitLines(l.amenities);
+    return this.values.every((value) => owned.includes(value));
+  }
 }
 class MaxPrice implements Specification<Listing> {
   constructor(private readonly value?: number) {}
@@ -52,7 +72,11 @@ export class ListingFilter implements Specification<Listing> {
       new City(filters.city),
       new Phase(filters.phase),
       new Type(filters.type),
+      new MinPrice(filters.minPrice),
       new MaxPrice(filters.maxPrice),
+      new Count("rooms", MAX_ROOMS, filters.rooms),
+      new Count("bathrooms", MAX_BATHROOMS, filters.bathrooms),
+      new Amenities(filters.amenity),
       new Guests(filters.guests),
       new Available(availability, filters.checkIn, filters.checkOut),
       new Text(filters.q),

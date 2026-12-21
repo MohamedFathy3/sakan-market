@@ -3,6 +3,7 @@ import { ListingFilter, type AvailabilityChecker } from "../domain/listing-filte
 import { PublicListingPresenter } from "../domain/public-listing-presenter";
 import type { ListingReader } from "../repositories/listing.repository";
 import type { Listing, ListingFilters } from "../types/listing.types";
+import { searchListings } from "./listing-search";
 
 // الإعلانات المنشورة للعامة: قراءة ← فلترة ← ترتيب ← إخفاء البيانات الخاصة
 export class PublicListingService {
@@ -17,18 +18,22 @@ export class PublicListingService {
     return this.filterAndPresent(published, filters);
   }
 
-  async listWithFacets(filters: ListingFilters = {}) {
-    const published = (await this.reader.findAll()).filter(PublicListingPresenter.isPublic);
+  // صفحة النتايج. ids: لو الصفحة لوحدات معينة بس (زي وحدات المسوق)
+  async search(filters: ListingFilters, ids?: string[]) {
+    const published = this.sortAndPresent((await this.reader.findAll()).filter((l) => PublicListingPresenter.isPublic(l) && (!ids || ids.includes(l.id))));
     return {
       cities: [...new Set(published.map((listing) => listing.city))],
       phases: [...new Set(published.flatMap((listing) => (listing.phase ? [listing.phase] : [])))],
-      listings: this.filterAndPresent(published, filters),
+      result: searchListings(published, filters, this.availability),
     };
   }
 
   private filterAndPresent(published: Listing[], filters: ListingFilters) {
-    return new ListingFilter(filters, this.availability)
-      .apply(published)
+    return this.sortAndPresent(new ListingFilter(filters, this.availability).apply(published));
+  }
+
+  private sortAndPresent(listings: Listing[]) {
+    return [...listings]
       .sort((a, b) => PublicListingPresenter.rank(b) - PublicListingPresenter.rank(a))
       .map((listing) => this.presenter.present(listing));
   }

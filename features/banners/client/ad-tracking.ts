@@ -1,7 +1,7 @@
 import type { Banner } from "../types/banner.types";
 
 export type BannerEventType = "impression" | "click" | "dismissal";
-type PlacementGroup = "inline" | "float";
+type PlacementGroup = "inline" | "grid" | "float";
 type SessionCounts = Record<PlacementGroup, number>;
 
 export interface BannerEvent {
@@ -14,23 +14,24 @@ export interface BannerEvent {
 const EVENTS_KEY = "sakan:banner-events:v1";
 const COUNTS_KEY = "sakan:banner-frequency:v1";
 const DISMISSED_KEY = "sakan:banner-dismissed:v1";
-const CAPS: SessionCounts = { inline: 3, float: 1 };
+const CAPS: SessionCounts = { inline: 3, grid: 3, float: 1 };
 
 function groupFor(placement: Banner["placement"]): PlacementGroup {
-  return placement === "float" ? "float" : "inline";
+  return placement === "float" || placement === "grid" ? placement : "inline";
 }
 
 function readCounts(): SessionCounts {
   try {
     const value: unknown = JSON.parse(window.sessionStorage.getItem(COUNTS_KEY) ?? "{}");
-    if (typeof value !== "object" || value === null) return { inline: 0, float: 0 };
+    if (typeof value !== "object" || value === null) return { inline: 0, grid: 0, float: 0 };
     const counts = value as Partial<SessionCounts>;
     return {
       inline: typeof counts.inline === "number" ? counts.inline : 0,
+      grid: typeof counts.grid === "number" ? counts.grid : 0,
       float: typeof counts.float === "number" ? counts.float : 0,
     };
   } catch {
-    return { inline: 0, float: 0 };
+    return { inline: 0, grid: 0, float: 0 };
   }
 }
 

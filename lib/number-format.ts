@@ -11,3 +11,5 @@ export function formatListingCount(count: number) {
   const noun = (value >= 3 && value <= 10) || (remainder >= 3 && remainder <= 10) ? "إعلانات" : "إعلانًا";
   return `${formatNumber(value)} ${noun}`;
 }
+
+export const nightsLabel = (n: number) => (n === 1 ? "ليلة واحدة" : n === 2 ? "ليلتين" : `${formatNumber(n)} ${n <= 10 ? "ليالي" : "ليلة"}`);

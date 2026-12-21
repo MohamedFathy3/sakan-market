@@ -31,7 +31,8 @@ function CheckboxesField<T extends FieldValues>({ name, control, options, labelI
   labelId: string;
 }) {
   const { field } = useController({ name, control });
-  const selected = Array.isArray(field.value) ? field.value.filter((value): value is string => typeof value === "string") : [];
+  const current: unknown = field.value;
+  const selected: string[] = Array.isArray(current) ? current.filter((value): value is string => typeof value === "string") : [];
 
   return (
     <div role="group" aria-labelledby={labelId} className="grid gap-2 sm:grid-cols-2">

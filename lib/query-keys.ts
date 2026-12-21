@@ -2,6 +2,7 @@ export const queryKeys = {
   me: ["me"] as const,
   listings: ["listings"] as const,
   myListings: ["listings", "mine"] as const,
+  publicListings: ["listings", "public"] as const,
   listing: (id: string) => ["listings", id] as const,
   activities: ["activities"] as const,
   cities: ["cities"] as const,

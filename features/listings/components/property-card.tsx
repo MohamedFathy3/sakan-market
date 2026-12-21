@@ -1,9 +1,11 @@
 import Link from "next/link";
-import { WatermarkedImage } from "@/components/brand/watermarked-image";
 import { siteConfig } from "@/config/site";
 import { PartnerPrice } from "@/features/bookings/components/partner-price";
+import { FavoriteButton } from "@/features/favorites/components/favorite-button";
 import { formatNumber } from "@/lib/number-format";
 import { timeAgo, whatsappUrl } from "@/lib/utils";
+import { listingImages } from "../domain/listing-images";
+import { CardGallery } from "./card-gallery";
 import { PURPOSE_LABELS, type Listing } from "../types/listing.types";
 
 const icons = {
@@ -45,11 +47,12 @@ export function PropertyCard({
     <article className="property-card">
       <div className={`property-image ${listing.elite ? "is-elite" : ""}`}>
           <div className="property-photo">
-            <WatermarkedImage src={listing.imageUrl} alt={listing.title} className="h-full" loading={imageLoading} />
+            <CardGallery images={listingImages(listing)} title={listing.title} eager={imageLoading === "eager"} />
           </div>
         {listing.elite ? <span className="property-tag is-elite">Elite</span> : (listing.badge || listing.featured) && <span className="property-tag">{listing.badge || "مميز"}</span>}
         <span className="property-purpose">{PURPOSE_LABELS[listing.purpose]}</span>
         <span className="property-price"><PartnerPrice price={listing.price} unit={listing.purpose === "rent" ? "/ الليلة" : undefined} /></span>
+        <FavoriteButton listingId={listing.id} title={listing.title} />
         <div className="property-actions">
           <a href={whatsappUrl(listing, siteConfig.url)} target="_blank" rel="noopener noreferrer" title="واتساب" aria-label="واتساب"><Icon name="chat" /></a>
           <Link href={`/listings?city=${encodeURIComponent(listing.city)}`} title={`وحدات في ${listing.city}`} aria-label={`عرض الوحدات في ${listing.city}`}><Icon name="pin" /></Link>
@@ -75,12 +78,7 @@ export function PropertyGrid({ listings, query }: { listings: Listing[]; query?:
   return (
     <div className="property-grid">
       {listings.map((listing, index) => (
-        <PropertyCard
-          key={listing.id}
-          listing={listing}
-          query={query}
-          imageLoading={index === 0 ? "eager" : "lazy"}
-        />
+        <PropertyCard key={listing.id} listing={listing} query={query} imageLoading={index === 0 ? "eager" : "lazy"} />
       ))}
     </div>
   );

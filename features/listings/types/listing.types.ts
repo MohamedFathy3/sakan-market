@@ -44,6 +44,7 @@ export type ListingFilters = z.infer<typeof listingFiltersSchema>;
 
 export const PURPOSE_LABELS: Record<Purpose, string> = { sale: "للبيع", rent: "للإيجار" };
 export const TYPE_LABELS: Record<ListingType, string> = { chalet: "شاليه", apartment: "شقة", villa: "فيلا", studio: "استوديو" };
+export const TYPE_PLURALS: Record<ListingType, string> = { chalet: "شاليهات", apartment: "شقق", villa: "فيلات", studio: "استوديوهات" };
 export const STATUS_LABELS: Record<ListingStatus, string> = {
   pending: "في انتظار المراجعة",
   approved: "منشور",

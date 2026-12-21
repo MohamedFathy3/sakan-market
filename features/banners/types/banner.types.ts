@@ -11,7 +11,8 @@ export interface Banner extends CreateBannerDto {
 
 export const PLACEMENT_LABELS: Record<Banner["placement"], string> = {
   home: "الصفحة الرئيسية",
-  listings: "صفحة الوحدات",
+  listings: "صفحة الوحدات: شريط فوق",
+  grid: "صفحة الوحدات: كارت وسط الوحدات",
   "unit-top": "تفاصيل الوحدة: فوق",
   "unit-side": "تفاصيل الوحدة: على الجنب",
   float: "عايم على جانب الموقع",
