@@ -1,9 +1,11 @@
 import "server-only";
 import { passwordHasher } from "@/features/auth/server/password-hasher";
-import { DEMO_PASSWORD, seedActivities, seedAreas, seedBanners, seedBookings, seedCities, seedListings, seedPromos, seedUsers } from "@/mocks/seed";
+import { DEMO_PASSWORD, seedActivities, seedAreas, seedBanners, seedBookings, seedCities, seedListings, seedLocations, seedPromos, seedUnitOptions, seedUsers } from "@/mocks/seed";
 import type { Activity } from "@/features/activities/types/activity.types";
 import type { Area } from "@/features/areas/types/area.types";
 import type { City } from "@/features/cities/types/city.types";
+import type { LocationOption } from "@/features/locations/types/location.types";
+import type { UnitOption } from "@/features/unit-options/types/unit-option.types";
 import type { Booking } from "@/features/bookings/types/booking.types";
 import type { StoredUser } from "@/features/auth/types/auth.types";
 import type { Listing } from "@/features/listings/types/listing.types";
@@ -20,13 +22,15 @@ const createStore = () => ({
   activities: seedActivities.map((a): Activity => ({ ...a })),
   cities: seedCities.map((c): City => ({ ...c })),
   areas: seedAreas.map((a): Area => ({ ...a })),
+  locations: seedLocations.map((location): LocationOption => ({ ...location })),
+  unitOptions: seedUnitOptions.map((option): UnitOption => ({ ...option })),
   banners: seedBanners.map((b): Banner => ({ ...b })),
   visits: new Map<string, { salesId: string; listingId?: string }>(), // المفتاح بيمنع تكرار نفس الزائر في اليوم
   uploads: new Map<string, { type: string; bytes: ArrayBuffer }>(), // الصور المرفوعة
 });
 
 // لو شكل الداتا اتغير زود الرقم، عشان dev server ما يفضلش ماسك النسخة القديمة
-const STORE_VERSION = 14;
+const STORE_VERSION = 16;
 
 const globalStore = globalThis as unknown as { mockStore?: { version: number; data: ReturnType<typeof createStore> } };
 if (globalStore.mockStore?.version !== STORE_VERSION) globalStore.mockStore = { version: STORE_VERSION, data: createStore() };

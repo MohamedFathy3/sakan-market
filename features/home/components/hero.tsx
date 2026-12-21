@@ -17,8 +17,8 @@ export function Hero() {
       <HeroBackground />
       <div className="wrap hero-inner">
         <div className="hero-copy">
-          <p className="hero-overline">{siteConfig.name} <span>•</span> FIND YOUR PLACE</p>
-          <h1>THE BEST WAY TO FIND<br /><strong>YOUR DREAM HOME</strong></h1>
+          <p className="hero-overline">{siteConfig.name} <span>•</span> اختار مكانك</p>
+          <h1>أسهل طريقة تلاقي<br /><strong>بيت أحلامك</strong></h1>
           <p>{siteConfig.description}. كل ما تحتاجه لتلاقي بيتك المناسب في مكان واحد.</p>
           <div className="hero-actions"><Link href="/listings" className="solid-button">ابدأ البحث</Link></div>
         </div>

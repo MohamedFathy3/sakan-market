@@ -1,3 +1,5 @@
-import { CitiesPage } from "@/features/cities/views/cities-page";
+import { redirect } from "next/navigation";
 
-export default CitiesPage;
+export default function CitiesPage() {
+  redirect("/dashboard/locations/cities");
+}

@@ -1,8 +1,9 @@
 import { clsx, type ClassValue } from "clsx";
 import { twMerge } from "tailwind-merge";
+import { formatNumber } from "@/lib/number-format";
 
 export const cn = (...inputs: ClassValue[]) => twMerge(clsx(inputs));
-export const formatPrice = (n: number) => `${new Intl.NumberFormat("ar-EG").format(n)} جنيه`;
+export const formatPrice = (n: number) => `${formatNumber(n)} جنيه`;
 
 export function whatsappUrl({ id, title, contactPhone }: { id: string; title: string; contactPhone: string }, siteUrl: string, ref?: string, extra: string[] = []) {
   const message = [`مهتم بالإعلان: ${title}`, ...extra, `${siteUrl}/listings/${id}`, ...(ref ? [`كود المسوق: ${ref.slice(0, 40)}`] : [])].join("\n");

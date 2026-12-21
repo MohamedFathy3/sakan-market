@@ -21,7 +21,7 @@ export function CleaningPage() {
   return (
     <RoleOnly roles={["admin", "cleaner"]}>
       <h1 className="text-2xl font-bold">{admin ? "التنظيف" : "وحداتي"}</h1>
-      <p className="text-muted">{admin ? "اختار المنظف لكل وحدة (أو من صفحة المستخدمين)، وبعدها دوس «اطلب تنظيف» وهيوصله الأمر. تابع هنا مين نضف إيه ومتى." : "الوحدات اللي عليها «مطلوب تنظيف» هي المطلوبة منك. افتح «تفاصيل» تشوف اللوائح، وأضف ملاحظات وصور، ودوس «تم التنظيف» أول ما تخلص."}</p>
+      <p className="text-muted">{admin ? "اختار المنظف لكل وحدة (أو من صفحة المستخدمين)، وبعدها دوس «اطلب تنظيف» وهيوصله الأمر. تابع هنا مين نضف إيه ومتى." : "افتح تفاصيل الوحدة، علّم على كل بند تنظيف، وأضف ملاحظات أو صور لو محتاج، وبعدها دوس «تم التنظيف»."}</p>
       {error && <p role="alert" className="text-destructive">{error.message}</p>}
       <QueryState query={query}>
         {(items) => items.length === 0 ? <p className="text-muted">مفيش وحدات متحددة ليك لسه.</p> : (

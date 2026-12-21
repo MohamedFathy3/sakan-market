@@ -14,15 +14,19 @@ export function CleaningDetails({ item, cleaner }: { item: CleaningItem; cleaner
   const { done, returnInsurance } = useCleaningMutations();
   const [notes, setNotes] = useState("");
   const [photos, setPhotos] = useState("");
+  const [checkedRules, setCheckedRules] = useState<string[]>([]);
   const [message, setMessage] = useState("");
+  const allRulesChecked = item.cleaningRules.every((rule) => checkedRules.includes(rule));
 
   const finish = async () => {
-    const report = cleaningReportSchema.safeParse({ notes, photos: splitLines(photos) });
+    if (!allRulesChecked) return setMessage("علّم على كل بنود التنظيف قبل إنهاء المهمة");
+    const report = cleaningReportSchema.safeParse({ notes, photos: splitLines(photos), checkedRules });
     if (!report.success) return setMessage(report.error.issues[0].message);
     try {
       await done.mutateAsync({ id: item.listingId, report: report.data });
       setNotes("");
       setPhotos("");
+      setCheckedRules([]);
       setMessage("اتسجل التنظيف ✓");
     } catch (error) {
       setMessage((error as Error).message);
@@ -59,8 +63,33 @@ export function CleaningDetails({ item, cleaner }: { item: CleaningItem; cleaner
           </section>
 
           <section className="clean-block">
-            <h3>لوائح التنظيف</h3>
-            {item.cleaningRules.length ? <ul className="stay-rules">{item.cleaningRules.map((rule) => <li key={rule}>{rule}</li>)}</ul> : <p className="text-sm text-muted">صاحب الوحدة ما كتبش لوائح لسه.</p>}
+            <h3>
+              لوائح التنظيف
+              {cleaner && item.cleaningRules.length > 0 && ` (${checkedRules.length}/${item.cleaningRules.length})`}
+            </h3>
+            {item.cleaningRules.length ? cleaner ? (
+              <div className="grid gap-2">
+                {item.cleaningRules.map((rule, index) => {
+                  const id = `cleaning-rule-${item.listingId}-${index}`;
+                  return (
+                    <label key={`${rule}-${index}`} htmlFor={id} className="flex items-start gap-3 rounded-lg border border-border p-3 text-sm">
+                      <input
+                        id={id}
+                        type="checkbox"
+                        checked={checkedRules.includes(rule)}
+                        disabled={done.isPending}
+                        onChange={(event) => setCheckedRules((current) => event.target.checked
+                          ? [...current, rule]
+                          : current.filter((value) => value !== rule))}
+                      />
+                      <span>{rule}</span>
+                    </label>
+                  );
+                })}
+              </div>
+            ) : (
+              <ul className="stay-rules">{item.cleaningRules.map((rule, index) => <li key={`${rule}-${index}`}>{rule}</li>)}</ul>
+            ) : <p className="text-sm text-muted">صاحب الوحدة ما كتبش لوائح لسه.</p>}
           </section>
 
           {item.insuranceDue && (
@@ -78,11 +107,16 @@ export function CleaningDetails({ item, cleaner }: { item: CleaningItem; cleaner
                 <textarea className="photo-notes" rows={3} maxLength={500} value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="أي ملاحظة: كسر، نقص، تلف..." />
               </label>
               <PhotoPicker id={`clean-${item.listingId}`} value={photos} onChange={setPhotos} />
-              <Button type="button" className="mt-3 w-full" disabled={done.isPending} onClick={finish}>تم التنظيف</Button>
+              <Button type="button" className="mt-3 w-full" disabled={done.isPending || !allRulesChecked} onClick={finish}>
+                {allRulesChecked ? "تم التنظيف" : "أكمل بنود التنظيف أولًا"}
+              </Button>
             </section>
-          ) : item.lastReport && (item.lastReport.notes || item.lastReport.photos.length > 0) && (
+          ) : item.lastReport && (item.lastReport.notes || item.lastReport.photos.length > 0 || item.lastReport.checkedRules.length > 0) && (
             <section className="clean-block">
               <h3>آخر تقرير تنظيف</h3>
+              {item.lastReport.checkedRules.length > 0 && (
+                <ul className="stay-rules">{item.lastReport.checkedRules.map((rule, index) => <li key={`${rule}-${index}`}>{rule}</li>)}</ul>
+              )}
               {item.lastReport.notes && <p className="whitespace-pre-line">{item.lastReport.notes}</p>}
               <div className="photo-picker">{item.lastReport.photos.map((src) => <figure key={src}><img src={src} alt="صورة من تقرير التنظيف" /></figure>)}</div>
             </section>

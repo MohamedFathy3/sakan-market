@@ -3,6 +3,8 @@ import type { Booking } from "@/features/bookings/types/booking.types";
 import type { Activity } from "@/features/activities/types/activity.types";
 import type { Area } from "@/features/areas/types/area.types";
 import type { City } from "@/features/cities/types/city.types";
+import type { LocationOption } from "@/features/locations/types/location.types";
+import type { UnitOption, UnitOptionType } from "@/features/unit-options/types/unit-option.types";
 import type { Listing } from "@/features/listings/types/listing.types";
 
 // بيانات تجريبية للـ Mock API فقط
@@ -53,10 +55,10 @@ export const seedBookings: Booking[] = demoStays.map(([listingId, checkIn, night
 
 export const seedPromos = [{ id: "p1", code: "WELCOME10", type: "percent" as const, value: 10, active: true }];
 export const seedBanners = [
-  { id: "bn1", title: "إعلان تجريبي: وحدات الإيجار", image: "/images/hero-villa.jpg", link: "/listings/l1", placement: "home" as const, pages: "all" as const, from: "2026-12-01", to: "2027-01-30", active: true },
-  { id: "bn2", title: "مساحة إعلانية تجريبية", text: "إعلانك هنا على جانب الموقع", image: "/images/modern-living.jpg", link: "/listings/l2", placement: "float" as const, pages: "all" as const, from: "2026-12-01", to: "2027-01-30", active: true },
-  { id: "bn3", title: "إعلان تجريبي: خدمات الفرش", text: "جهز وحدتك", image: "/images/luxury-interior.jpg", link: "/listings/l5", placement: "unit-side" as const, pages: "all" as const, from: "2026-12-01", to: "2027-01-30", active: true },
-  { id: "bn4", title: "إعلان تجريبي: خدمات التشطيب", image: "/images/modern-house.jpg", link: "/listings/l7", placement: "unit-top" as const, pages: "all" as const, from: "2026-12-01", to: "2027-01-30", active: true },
+  { id: "bn1", title: "عينة قبل الإطلاق: وحدات للإيجار", text: "محتوى وصورة ورابط تجريبي للتأكد من شكل الإعلان.", image: "/images/hero-villa.jpg", link: "/listings/l1", placement: "home" as const, pages: "all" as const, from: "2026-12-01", to: "2027-01-30", active: true },
+  { id: "bn2", title: "مساحة إعلانية نموذجية", text: "مكان مخصص لإضافة نص الإعلان ورابطه قبل الإطلاق.", image: "/images/modern-living.jpg", link: "/listings/l2", placement: "float" as const, pages: "all" as const, from: "2026-12-01", to: "2027-01-30", active: true },
+  { id: "bn3", title: "عينة قبل الإطلاق: تجهيز الوحدات", text: "استبدل هذا النص بمحتوى الإعلان الحقيقي.", image: "/images/luxury-interior.jpg", link: "/listings/l5", placement: "unit-side" as const, pages: "all" as const, from: "2026-12-01", to: "2027-01-30", active: true },
+  { id: "bn4", title: "عينة قبل الإطلاق: خدمات التشطيب", text: "استبدل الصورة والوصف والرابط ببيانات الحملة الفعلية.", image: "/images/modern-house.jpg", link: "/listings/l7", placement: "unit-top" as const, pages: "all" as const, from: "2026-12-01", to: "2027-01-30", active: true },
 ];
 
 // أنشطة تجريبية (أسماء ورقم تواصل وهمية)
@@ -85,3 +87,78 @@ export const seedAreas: Area[] = [
   { id: "a4", cityId: "c2", name: "الرحاب", active: true, createdAt: at },
   { id: "a5", cityId: "c5", name: "الجلالة", active: true, createdAt: at },
 ];
+
+const governorateNames = ["القاهرة", "مطروح", "الإسكندرية", "الجيزة", "السويس"];
+const governorateIds = Object.fromEntries(governorateNames.map((name, index) => [name, `loc-gov-${index + 1}`]));
+const cityGovernorates: Record<string, string> = {
+  "الساحل الشمالي": "مطروح",
+  "القاهرة الجديدة": "القاهرة",
+  "الإسكندرية": "الإسكندرية",
+  "الشيخ زايد": "الجيزة",
+  "العين السخنة": "السويس",
+};
+const locationCities: LocationOption[] = seedCities.map((city) => ({
+  id: `loc-city-${city.id}`,
+  name: city.name,
+  level: "city",
+  parentId: governorateIds[cityGovernorates[city.name]],
+  active: city.active,
+  createdAt: city.createdAt,
+}));
+const locationZones: LocationOption[] = seedAreas.map((area) => ({
+  id: `loc-zone-${area.id}`,
+  name: area.name,
+  level: "zone",
+  parentId: `loc-city-${area.cityId}`,
+  active: area.active,
+  createdAt: area.createdAt,
+}));
+const locationPhases = [...new Set(seedListings.flatMap((listing) => listing.phase ? [listing.phase] : []))].map((name, index) => {
+  const listing = seedListings.find((item) => item.phase === name);
+  const city = seedCities.find((item) => item.name === listing?.city);
+  const zone = seedAreas.find((item) => item.cityId === city?.id && item.name === listing?.zone);
+  return {
+    id: `loc-phase-${index + 1}`,
+    name,
+    level: "phase" as const,
+    parentId: zone ? `loc-zone-${zone.id}` : undefined,
+    active: true,
+    createdAt: at,
+  };
+});
+
+export const seedLocations: LocationOption[] = [
+  ...governorateNames.map((name, index) => ({
+    id: `loc-gov-${index + 1}`,
+    name,
+    level: "governorate" as const,
+    active: true,
+    createdAt: at,
+  })),
+  ...locationCities,
+  ...locationZones,
+  ...locationPhases,
+];
+
+const seedOptionValues = new Map<string, Omit<UnitOption, "id" | "active" | "createdAt">>();
+const addSeedOption = (type: UnitOptionType, value: string) => {
+  const [rawName, rawPrice] = value.split("|");
+  const name = rawName.trim();
+  if (!name) return;
+  const price = type === "service" && rawPrice?.trim() ? Number(rawPrice.trim()) : undefined;
+  const key = `${type}:${name.toLocaleLowerCase()}`;
+  if (!seedOptionValues.has(key)) seedOptionValues.set(key, { name, type, ...(price && price > 0 && Number.isFinite(price) ? { price } : {}) });
+};
+
+seedListings.forEach((listing) => {
+  listing.amenities?.split("\n").forEach((value) => addSeedOption("amenity", value));
+  listing.services?.split("\n").forEach((value) => addSeedOption("service", value));
+  listing.cleaningRules?.split("\n").forEach((value) => addSeedOption("cleaningRule", value));
+});
+
+export const seedUnitOptions: UnitOption[] = [...seedOptionValues.values()].map((option, index) => ({
+  ...option,
+  id: `unit-option-${index + 1}`,
+  active: true,
+  createdAt: at,
+}));

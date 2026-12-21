@@ -9,6 +9,7 @@ import { SectionTitle } from "@/components/section-title";
 import { SiteShell } from "@/components/site-shell";
 import { Testimonials } from "@/features/home/components/testimonials";
 import { articles, partners, testimonials } from "@/features/home/data/home-content";
+import { formatListingCount } from "@/lib/number-format";
 import type { Listing } from "@/features/listings/types/listing.types";
 
 export function HomePage({ listings }: { listings: Listing[] }) {
@@ -49,7 +50,7 @@ export function HomePage({ listings }: { listings: Listing[] }) {
               <Link key={place.name} href={`/listings?city=${encodeURIComponent(place.name)}`} className="place-tile">
                 <span className="place-photo" style={{ backgroundImage: `url(${JSON.stringify(place.image)})` }} />
                 {place.featured && <span className="place-ribbon">مميز</span>}
-                <span className="place-label"><strong>{place.name}</strong><small>{place.count} إعلان</small></span>
+                <span className="place-label"><strong>{place.name}</strong><small>{formatListingCount(place.count)}</small></span>
               </Link>
             ))}
           </div>
@@ -73,7 +74,7 @@ export function HomePage({ listings }: { listings: Listing[] }) {
       {testimonials.length > 0 && (
         <section className="dotted">
           <div className="wrap">
-            <SectionTitle title="آراء" accent="العملاء" subtitle="تجارب اللي اتعاملوا معانا." />
+            <SectionTitle title="آراء" accent="العملاء" subtitle="نماذج عرض تجريبية — استبدلها بآراء موثقة قبل الإطلاق." />
             <Testimonials items={testimonials} />
           </div>
         </section>

@@ -5,7 +5,7 @@ export class CleaningService {
   getAll = () => api.get<CleaningItem[]>("/cleaning");
   assign = (id: string, cleanerId: string | null) => api.patch<CleaningItem>(`/cleaning/${id}`, { cleanerId });
   request = (id: string, requested: boolean) => api.put<CleaningItem>(`/cleaning/${id}`, { requested });
-  done = (id: string, report: CleaningReportDto = { photos: [] }) => api.post<CleaningItem>(`/cleaning/${id}`, report);
+  done = (id: string, report: CleaningReportDto = { photos: [], checkedRules: [] }) => api.post<CleaningItem>(`/cleaning/${id}`, report);
   returnInsurance = (id: string) => api.post<CleaningItem>(`/cleaning/${id}/insurance`, {});
 }
 

@@ -38,13 +38,13 @@ export const articles: Article[] = [
   },
 ];
 
-// الآراء والشركاء دول أمثلة للشكل بس (sample: true بتظهر عليها كلمة "مثال").
+// آراء تجريبية للعرض فقط (sample: true بتظهر عليها علامة "عينة قبل الإطلاق").
 // غيّرهم ببيانات حقيقية وشيل sample، أو فضّي القائمة والقسم هيختفي.
 export type Testimonial = { name: string; city: string; text: string; rating: number; photoUrl?: string; sample?: boolean };
 
 export const testimonials: Testimonial[] = [1, 2, 3].map((n) => ({
-  name: `اسم العميل ${n}`, city: "المدينة", rating: 5, sample: true,
-  text: "هنا هيتكتب رأي العميل الحقيقي بكلامه بعد ما يتعامل مع الموقع.",
+  name: `اسم تجريبي ${n}`, city: "مدينة تجريبية", rating: 5, sample: true,
+  text: "نص تجريبي لعرض شكل الرأي فقط. يُستبدل بمراجعة حقيقية وبموافقة صاحبها قبل الإطلاق.",
 }));
 
 export type Partner = { name: string; logoUrl?: string };

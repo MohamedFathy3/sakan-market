@@ -26,6 +26,6 @@ export interface CleaningItem {
   requestedAt?: string; // مطلوب تنظيف دلوقتي
   lastCleanedAt?: string;
   lastCleanedBy?: string;
-  lastReport?: { notes?: string; photos: string[] };
+  lastReport?: { notes?: string; photos: string[]; checkedRules: string[] };
   insuranceDue?: InsuranceDue;
 }

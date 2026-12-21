@@ -1,0 +1,103 @@
+"use client";
+
+import { useState } from "react";
+import { CrudFormCard } from "@/components/dashboard/crud-form-card";
+import { DataTable } from "@/components/dashboard/data-table";
+import { QueryState } from "@/components/dashboard/query-state";
+import { ToggleButton } from "@/components/dashboard/toggle-button";
+import { Button } from "@/components/ui/button";
+import { RoleOnly } from "@/features/auth/components/can";
+import { useUnitOptions } from "@/features/unit-options/hooks";
+import { unitOptionSchema } from "@/features/unit-options/schemas/unit-option.schema";
+import { UNIT_OPTION_TYPE_LABELS, UNIT_OPTION_TYPES, type CreateUnitOptionDto, type UnitOption } from "@/features/unit-options/types/unit-option.types";
+import { formatPrice } from "@/lib/utils";
+import type { FieldConfig } from "@/components/forms/generic-form";
+
+const fields: FieldConfig<CreateUnitOptionDto>[] = [
+  {
+    name: "type",
+    label: "نوع الاختيار",
+    type: "select",
+    options: UNIT_OPTION_TYPES.map((type) => ({ value: type, label: UNIT_OPTION_TYPE_LABELS[type] })),
+  },
+  { name: "name", label: "الاسم" },
+  { name: "price", label: "السعر بالجنيه (للخدمة فقط)", type: "number", showWhen: { field: "type", equals: "service" } },
+];
+
+export function UnitOptionsPage() {
+  const { query, create, update, remove, toggle } = useUnitOptions();
+  const [editing, setEditing] = useState<UnitOption | null>(null);
+  const [saved, setSaved] = useState(0);
+  const [message, setMessage] = useState("");
+
+  const submit = async (dto: CreateUnitOptionDto) => {
+    if (editing) await update.mutateAsync({ id: editing.id, dto });
+    else await create.mutateAsync(dto);
+    setEditing(null);
+    setSaved((count) => count + 1);
+    setMessage("");
+  };
+
+  return (
+    <RoleOnly roles={["admin"]}>
+      <div className="grid gap-5">
+        <header>
+          <h1 className="text-2xl font-bold">إدارة اختيارات الوحدات</h1>
+          <p className="mt-1 text-muted">أضف المميزات والخدمات ولوائح التنظيف التي تظهر كاختيارات عند إدارة الوحدة.</p>
+        </header>
+        {message && <p role="alert" className="text-sm text-destructive">{message}</p>}
+        <CrudFormCard
+          schema={unitOptionSchema}
+          fields={fields}
+          formKey={editing?.id ?? `new-${saved}`}
+          editing={!!editing}
+          heading={editing ? `تعديل: ${editing.name}` : "إضافة اختيار"}
+          submitLabel={editing ? "حفظ التعديل" : "إضافة"}
+          defaultValues={{ name: editing?.name ?? "", type: editing?.type ?? "amenity", price: editing?.price }}
+          onCancel={() => setEditing(null)}
+          onSubmit={submit}
+        />
+        <QueryState query={query}>
+          {(rows) => (
+            <DataTable
+              rows={rows}
+              columns={[
+                { header: "النوع", cell: (option) => UNIT_OPTION_TYPE_LABELS[option.type] },
+                { header: "الاسم", cell: (option) => option.name },
+                { header: "السعر", cell: (option) => option.price ? `${formatPrice(option.price)} جنيه` : "—" },
+                { header: "الحالة", cell: (option) => option.active ? "مفعّل" : "موقوف" },
+                {
+                  header: "إجراءات",
+                  cell: (option) => (
+                    <div className="flex flex-wrap gap-2">
+                      <ToggleButton
+                        active={option.active}
+                        onToggle={(active) => toggle.mutate({ id: option.id, active }, {
+                          onError: (error) => setMessage(error instanceof Error ? error.message : "تعذر تحديث الاختيار"),
+                        })}
+                      />
+                      <Button variant="outline" onClick={() => { setEditing(option); setMessage(""); window.scrollTo({ top: 0, behavior: "smooth" }); }}>تعديل</Button>
+                      <Button
+                        variant="destructive"
+                        onClick={() => {
+                          if (!window.confirm(`تحذف «${option.name}»؟`)) return;
+                          setMessage("");
+                          remove.mutate(option.id, {
+                            onSuccess: () => editing?.id === option.id && setEditing(null),
+                            onError: (error) => setMessage(error instanceof Error ? error.message : "تعذر حذف الاختيار"),
+                          });
+                        }}
+                      >
+                        حذف
+                      </Button>
+                    </div>
+                  ),
+                },
+              ]}
+            />
+          )}
+        </QueryState>
+      </div>
+    </RoleOnly>
+  );
+}

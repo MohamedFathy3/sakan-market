@@ -1,3 +1,5 @@
-import { AreasPage } from "@/features/areas/views/areas-page";
+import { redirect } from "next/navigation";
 
-export default AreasPage;
+export default function AreasPage() {
+  redirect("/dashboard/locations/zones");
+}

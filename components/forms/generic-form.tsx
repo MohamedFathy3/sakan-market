@@ -1,6 +1,6 @@
 "use client";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useController, useForm, type Control, type DefaultValues, type FieldValues, type Path } from "react-hook-form";
+import { useController, useForm, type Control, type DefaultValues, type FieldPathValue, type FieldValues, type Path } from "react-hook-form";
 import type { z } from "zod";
 import { Button } from "@/components/ui/button";
 import { controlClass, Input } from "@/components/ui/input";
@@ -10,8 +10,10 @@ import { PhotoPicker } from "./photo-picker";
 export interface FieldConfig<T> {
   name: Path<T & FieldValues>;
   label: string;
-  type?: "text" | "email" | "password" | "number" | "textarea" | "select" | "tel" | "date" | "photos" | "photo";
-  options?: { value: string; label: string }[];
+  type?: "text" | "email" | "password" | "number" | "textarea" | "select" | "checkboxes" | "tel" | "date" | "photos" | "photo";
+  options?: { value: string; label: string }[] | ((values: T) => { value: string; label: string }[]);
+  disabled?: (values: T) => boolean;
+  clearOnChange?: Path<T>[];
   wide?: boolean; // ياخد الصف كله في الفورم أبو عمودين
   section?: string; // الحقول المتتالية بنفس الاسم بتتجمع في كارت واحد
   showWhen?: { field: string; equals: string }; // بيظهر بس لما حقل تاني يبقى بالقيمة دي
@@ -20,6 +22,39 @@ export interface FieldConfig<T> {
 function PhotosField<T extends FieldValues>({ name, control, single }: { name: Path<T>; control: Control<T>; single?: boolean }) {
   const { field } = useController({ name, control });
   return <PhotoPicker id={name} single={single} value={field.value as string | undefined} onChange={field.onChange} />;
+}
+
+function CheckboxesField<T extends FieldValues>({ name, control, options, labelId }: {
+  name: Path<T>;
+  control: Control<T>;
+  options: { value: string; label: string }[];
+  labelId: string;
+}) {
+  const { field } = useController({ name, control });
+  const selected = Array.isArray(field.value) ? field.value.filter((value): value is string => typeof value === "string") : [];
+
+  return (
+    <div role="group" aria-labelledby={labelId} className="grid gap-2 sm:grid-cols-2">
+      {options.length ? options.map((option, index) => {
+        const id = `${name}-${index}`;
+        return (
+          <label key={option.value} htmlFor={id} className="flex items-center gap-2 rounded-lg border border-border p-3 text-sm">
+            <input
+              id={id}
+              type="checkbox"
+              checked={selected.includes(option.value)}
+              onChange={(event) => field.onChange(
+                event.target.checked
+                  ? [...selected, option.value]
+                  : selected.filter((value) => value !== option.value),
+              )}
+            />
+            {option.label}
+          </label>
+        );
+      }) : <p className="text-sm text-muted">مفيش اختيارات متاحة حاليًا.</p>}
+    </div>
+  );
 }
 
 interface Props<T extends FieldValues> {
@@ -33,7 +68,7 @@ interface Props<T extends FieldValues> {
 
 // أي فورم = schema + قايمة fields. اللي بيطلع object جاهز يتبعت للـ API.
 export function GenericForm<T extends FieldValues>({ schema, fields, defaultValues, submitLabel, onSubmit, columns = 1 }: Props<T>) {
-  const { control, register, handleSubmit, setError, watch, formState: { errors, isSubmitting } } = useForm<T>({
+  const { control, register, handleSubmit, setError, setValue, watch, formState: { errors, isSubmitting } } = useForm<T>({
     resolver: zodResolver(schema),
     defaultValues,
     shouldUnregister: true, // الحقل المخفي مبيتبعتش
@@ -54,12 +89,25 @@ export function GenericForm<T extends FieldValues>({ schema, fields, defaultValu
   const visible = fields.filter((f) => !f.showWhen || String(watch(f.showWhen.field as Path<T>) ?? "") === f.showWhen.equals);
   const gridClass = columns === 2 ? "grid gap-4 sm:grid-cols-2" : "grid gap-4";
 
-  const renderField = ({ name, label, type = "text", options, wide }: FieldConfig<T>) => {
+  const renderField = ({ name, label, type = "text", options, disabled, clearOnChange, wide }: FieldConfig<T>) => {
+    if (type === "checkboxes") {
+      const choices = typeof options === "function" ? options(watch()) : options ?? [];
+      const labelId = `${name}-label`;
+      return (
+        <div key={name} className={`grid content-start gap-1 ${wide ? "col-span-full" : ""}`}>
+          <span id={labelId} className="text-sm font-semibold">{label}</span>
+          <CheckboxesField name={name} control={control} options={choices} labelId={labelId} />
+          {errors[name] && <p className="text-sm text-destructive">{String(errors[name]?.message)}</p>}
+        </div>
+      );
+    }
+
     const props = {
       id: name,
       "aria-invalid": !!errors[name],
       ...register(name, type === "number" ? { setValueAs: (v) => (v === "" || v == null ? undefined : Number(v)) } : {}),
     };
+    const choices = typeof options === "function" ? options(watch()) : options ?? [];
     return (
       <div key={name} className={`grid content-start gap-1 ${wide ? "col-span-full" : ""}`}>
         <label htmlFor={name} className="text-sm font-semibold">{label}</label>
@@ -68,8 +116,21 @@ export function GenericForm<T extends FieldValues>({ schema, fields, defaultValu
         ) : type === "textarea" ? (
           <textarea rows={4} className={`${controlClass} h-auto py-2`} {...props} />
         ) : type === "select" ? (
-          <select className={controlClass} {...props}>
-            {options?.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+          <select
+            className={controlClass}
+            {...props}
+            value={String(watch(name) ?? "")}
+            disabled={disabled?.(watch())}
+            onChange={(event) => {
+              props.onChange(event);
+              clearOnChange?.forEach((dependentField) => setValue(
+                dependentField,
+                "" as FieldPathValue<T, typeof dependentField>,
+                { shouldDirty: true, shouldValidate: true },
+              ));
+            }}
+          >
+            {choices.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
           </select>
         ) : (
           <Input type={type} {...props} />

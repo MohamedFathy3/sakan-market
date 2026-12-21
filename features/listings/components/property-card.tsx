@@ -2,12 +2,12 @@ import Link from "next/link";
 import { WatermarkedImage } from "@/components/brand/watermarked-image";
 import { siteConfig } from "@/config/site";
 import { PartnerPrice } from "@/features/bookings/components/partner-price";
+import { formatNumber } from "@/lib/number-format";
 import { timeAgo, whatsappUrl } from "@/lib/utils";
 import { PURPOSE_LABELS, type Listing } from "../types/listing.types";
 
 const icons = {
   guests: "M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm-7 10a7 7 0 0 1 14 0M16 4a4 4 0 0 1 0 7m2 3a7 7 0 0 1 4 7",
-  link: "M10 14a4 4 0 0 0 6 .5l3-3a4 4 0 0 0-5.600-5.600l-1.5 1.5M14 10a4 4 0 0 0-6-.5l-3 3a4 4 0 0 0 5.600 5.600l1.5-1.5",
   chat: "M4 5h16v11H9l-5 4V5Zm4 5h8M8 13h5",
   pin: "M12 21s7-6.2 7-12a7 7 0 0 0-14 0c0 5.800 7 12 7 12Zm0-9.500a2.500 2.500 0 1 0 0-5 2.500 2.500 0 0 0 0 5Z",
   bed: "M3 19V6m0 9h18v4M21 15v-3a3 3 0 0 0-3-3h-7v6M7 12.500a2 2 0 1 0 0-4 2 2 0 0 0 0 4Z",
@@ -35,29 +35,28 @@ export function PropertyCard({
 }) {
   const href = `/listings/${listing.id}${query}`;
   const specs = [
-    { icon: "bed", text: `${listing.rooms} غرف` },
-    { icon: "bath", text: `${listing.bathrooms} حمام` },
-    { icon: "area", text: `${listing.area} م²` },
-    { icon: "car", text: `${listing.garages} جراج` },
+    { icon: "bed", text: `${formatNumber(listing.rooms)} غرف` },
+    { icon: "bath", text: `${formatNumber(listing.bathrooms)} حمام` },
+    { icon: "area", text: `${formatNumber(listing.area)} م²` },
+    { icon: "car", text: `${formatNumber(listing.garages)} جراج` },
   ] as const;
 
   return (
     <article className="property-card">
       <div className={`property-image ${listing.elite ? "is-elite" : ""}`}>
-        <Link href={href} className="property-photo" aria-label={listing.title}>
-          <WatermarkedImage src={listing.imageUrl} alt={listing.title} className="h-full" loading={imageLoading} />
-        </Link>
+          <div className="property-photo">
+            <WatermarkedImage src={listing.imageUrl} alt={listing.title} className="h-full" loading={imageLoading} />
+          </div>
         {listing.elite ? <span className="property-tag is-elite">Elite</span> : (listing.badge || listing.featured) && <span className="property-tag">{listing.badge || "مميز"}</span>}
         <span className="property-purpose">{PURPOSE_LABELS[listing.purpose]}</span>
         <span className="property-price"><PartnerPrice price={listing.price} unit={listing.purpose === "rent" ? "/ الليلة" : undefined} /></span>
         <div className="property-actions">
-          <Link href={href} title="التفاصيل" aria-label="التفاصيل"><Icon name="link" /></Link>
           <a href={whatsappUrl(listing, siteConfig.url)} target="_blank" rel="noopener noreferrer" title="واتساب" aria-label="واتساب"><Icon name="chat" /></a>
-          <Link href={`/listings?city=${encodeURIComponent(listing.city)}`} title={`إعلانات ${listing.city}`} aria-label={`إعلانات ${listing.city}`}><Icon name="pin" /></Link>
+          <Link href={`/listings?city=${encodeURIComponent(listing.city)}`} title={`وحدات في ${listing.city}`} aria-label={`عرض الوحدات في ${listing.city}`}><Icon name="pin" /></Link>
         </div>
       </div>
       <div className="property-content">
-        <Link href={href}><h3>{listing.title}</h3></Link>
+        <Link href={href} className="property-details-link" aria-label={`عرض تفاصيل الوحدة: ${listing.title}`}><h3>{listing.title}</h3></Link>
         <p className="property-address"><Icon name="pin" /> {listing.city}</p>
         <ul className="property-specs">
           {specs.map((spec) => <li key={spec.icon}><Icon name={spec.icon} /> {spec.text}</li>)}

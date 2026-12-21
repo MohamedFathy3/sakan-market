@@ -13,21 +13,22 @@ export function ActivityCard({ activity: a }: { activity: Activity }) {
     a.captain === "yes" && "كابتن معاك",
     a.lifeJackets === "yes" && "سترات نجاة",
   ].filter(Boolean);
-  const message = encodeURIComponent(`مهتم بنشاط: ${a.title}\n${siteConfig.url}/activities`);
+  const detailsHref = `/activities/${a.id}`;
+  const message = encodeURIComponent(`مهتم بنشاط: ${a.title}\n${siteConfig.url}${detailsHref}`);
 
   return (
     <article className="activity-card">
-      <div className="activity-photo">
+      <Link href={detailsHref} className="activity-photo" aria-label={`تفاصيل ${a.title}`}>
         <img src={a.imageUrl || CATEGORY_ART[a.category]} alt={a.title} loading="lazy" />
         <span className="activity-badges">
           {a.verified && <b>مشغّل موثّق</b>}
           {a.featured && <b className="is-gold">مميز</b>}
         </span>
-      </div>
+      </Link>
       <div className="activity-body">
         <div>
           <small className="activity-cat">{CATEGORY_LABELS[a.category]}</small>
-          <h2>{a.title}</h2>
+          <h2><Link href={detailsHref}>{a.title}</Link></h2>
           <p className="activity-place"><Icon name="pin" /> {a.location}</p>
           <p className="activity-facts">{facts.join(" • ")}</p>
         </div>
@@ -39,6 +40,7 @@ export function ActivityCard({ activity: a }: { activity: Activity }) {
           </p>
           <p className="activity-phone" dir="ltr">{a.contactPhone}</p>
           <div className="activity-actions">
+            <Link href={detailsHref} className="activity-details-link">التفاصيل</Link>
             <a href={`tel:${a.contactPhone}`} className="activity-call">
               <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d={phoneIcon} /></svg>
               اتصل

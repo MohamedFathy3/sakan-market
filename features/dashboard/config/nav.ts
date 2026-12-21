@@ -10,8 +10,8 @@ export const dashboardLinks: NavLink[] = [
   // الشركة بتتصفح كل الوحدات في الموقع بخصمها
   { href: "/listings", icon: "M4 6h16M4 12h16M4 18h10", label: "الوحدات", roles: ["company"] },
   { href: "/dashboard/activities", label: "الأنشطة", roles: ["admin", "owner"], icon: "M3 17c2 0 2-1.500 4-1.500S9 17 11 17s2-1.500 4-1.500 2 1.500 4 1.500 2-1.500 2-1.500M5 13l7-9 7 9H5Z" },
-  { href: "/dashboard/cities", label: "المدن", roles: ["admin"], icon: "M4 21V9l6-4v16M10 21V3l10 6v12M7 12h.01M7 16h.01M14 10h.01M14 14h.01M14 18h.01" },
-  { href: "/dashboard/areas", label: "المناطق", roles: ["admin"], icon: "M12 21s7-6.2 7-12a7 7 0 0 0-14 0c0 5.8 7 12 7 12Zm0-9.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5Z" },
+  { href: "/dashboard/locations", label: "مواقع الوحدات", roles: ["admin"], icon: "M12 21s7-6.2 7-12a7 7 0 0 0-14 0c0 5.8 7 12 7 12Zm0-9.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5Z" },
+  { href: "/dashboard/unit-options", label: "اختيارات الوحدات", roles: ["admin"], icon: "M4 5h16M4 12h16M4 19h16m-11-3 3 3 5-6" },
   { href: "/dashboard/cleaning", label: "التنظيف", roles: ["admin", "cleaner"], icon: "M12 3v4m0 0 5 2-2 12H9L7 9l5-2Zm-3-4h6" },
   { href: "/dashboard/bookings", label: "الحجوزات", roles: ["admin", "owner", "sales"], icon: "M4 6h16v15H4V6Zm0 5h16M8 3v5m8-5v5" },
   { href: "/dashboard/promos", label: "أكواد الخصم", roles: ["admin", "owner"], icon: "M4 4h8l8 8-8 8-8-8V4Zm4 4h.01" },

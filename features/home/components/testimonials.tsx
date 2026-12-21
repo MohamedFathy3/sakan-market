@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import type { Testimonial } from "@/features/home/data/home-content";
+import { formatNumber } from "@/lib/number-format";
 
 export function Testimonials({ items }: { items: Testimonial[] }) {
   const [active, setActive] = useState(0);
@@ -20,15 +21,15 @@ export function Testimonials({ items }: { items: Testimonial[] }) {
         <figcaption>
           <h3>{item.name}</h3>
           <small>{item.city}</small>
-          {item.sample && <em className="sample-badge">مثال</em>}
+          {item.sample && <em className="sample-badge">عينة قبل الإطلاق</em>}
         </figcaption>
-        <div className="stars" aria-label={`${item.rating} من 5`}>{"★".repeat(item.rating)}</div>
+        <div className="stars" aria-label={`${formatNumber(item.rating)} من ٥`}>{"★".repeat(item.rating)}</div>
         <span className="quote-mark" aria-hidden>”</span>
         <blockquote>{item.text}</blockquote>
       </figure>
       <div className="testimonial-dots">
         {items.map((entry, index) => (
-          <button key={entry.name} type="button" className={index === active ? "is-active" : ""} aria-label={`الرأي ${index + 1}`} onClick={() => setActive(index)} />
+          <button key={entry.name} type="button" className={index === active ? "is-active" : ""} aria-label={`الرأي ${formatNumber(index + 1)}`} onClick={() => setActive(index)} />
         ))}
       </div>
     </div>

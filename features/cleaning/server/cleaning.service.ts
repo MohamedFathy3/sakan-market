@@ -9,7 +9,7 @@ import { splitLines } from "@/lib/text";
 import { today } from "@/lib/date";
 import type { CleaningItem, CleaningReportDto } from "../types/cleaning.types";
 
-export interface CleaningLog { id: string; listingId: string; cleanerId: string; at: string; notes?: string; photos?: string[] }
+export interface CleaningLog { id: string; listingId: string; cleanerId: string; at: string; notes?: string; photos?: string[]; checkedRules: string[] }
 
 // تنظيف الوحدات: الأدمن بيعيّن ويأمر، والمنظف بيأكد
 export class CleaningService {
@@ -49,8 +49,18 @@ export class CleaningService {
     const listing = this.listings().find((l) => l.id === id);
     if (!listing) throw HttpError.notFound("الوحدة مش موجودة");
     if (listing.cleanerId !== cleaner.id) throw HttpError.forbidden("الوحدة دي مش مسؤول عنها");
+    const cleaningRules = splitLines(listing.cleaningRules);
+    if (cleaningRules.some((rule) => !report.checkedRules.includes(rule))) {
+      throw HttpError.conflict("لازم تأكد على كل بنود التنظيف قبل إنهاء المهمة");
+    }
+    if (report.checkedRules.some((rule) => !cleaningRules.includes(rule))) {
+      throw HttpError.invalid("في بند تنظيف غير موجود في قائمة الوحدة");
+    }
     listing.cleaningRequestedAt = undefined;
-    this.logs().push({ id: randomUUID(), listingId: id, cleanerId: cleaner.id, at: new Date().toISOString(), notes: report.notes || undefined, photos: report.photos });
+    this.logs().push({
+      id: randomUUID(), listingId: id, cleanerId: cleaner.id, at: new Date().toISOString(),
+      notes: report.notes || undefined, photos: report.photos, checkedRules: report.checkedRules,
+    });
     return this.itemFor(cleaner, id);
   }
 
@@ -82,8 +92,8 @@ export class CleaningService {
     const due = this.dueInsurance(l.id);
     return {
       id: l.id, listingId: l.id, title: l.title, city: l.city,
-      rooms: l.rooms, bathrooms: l.bathrooms, garages: l.garages, area: l.area, cleaningRules: splitLines(l.cleaningRules),
-      lastReport: last && { notes: last.notes, photos: last.photos ?? [] },
+      rooms: l.rooms, bathrooms: l.bathrooms, garages: l.garages, area: l.area, cleaningRules: [...new Set(splitLines(l.cleaningRules))],
+      lastReport: last && { notes: last.notes, photos: last.photos ?? [], checkedRules: last.checkedRules ?? [] },
       insuranceDue: due && { bookingId: due.id, guest: due.name, amount: due.insurance ?? 0, checkOut: due.checkOut },
       requestedAt: l.cleaningRequestedAt, cleanerId: l.cleanerId, cleanerName: this.users.findById(l.cleanerId ?? "")?.name,
       lastCleanedAt: last?.at, lastCleanedBy: last && this.users.findById(last.cleanerId)?.name,

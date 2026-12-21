@@ -6,6 +6,8 @@ export const queryKeys = {
   activities: ["activities"] as const,
   cities: ["cities"] as const,
   areas: ["areas"] as const,
+  locations: ["locations"] as const,
+  unitOptions: ["unit-options"] as const,
   users: ["users"] as const,
   bookings: ["bookings"] as const,
   cleaning: ["cleaning"] as const,

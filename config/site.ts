@@ -15,6 +15,7 @@ export const siteConfig = {
   nav: [
     { href: "/listings?purpose=rent", label: "إيجار" },
     { href: "/listings?purpose=sale", label: "بيع" },
+    { href: "/activities", label: "أنشطة" },
     { href: "/finishing", label: "تشطيب" },
     { href: "/furnishing", label: "فرش" },
     { href: "/#articles", label: "مقالات" },

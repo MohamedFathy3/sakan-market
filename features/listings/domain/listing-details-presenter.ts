@@ -1,4 +1,5 @@
 import { splitLines } from "@/lib/text";
+import { formatNumber } from "@/lib/number-format";
 import { parseServices } from "../schemas/listing.schema";
 import { DETAIL_LABELS, PURPOSE_LABELS, type DetailKey, type Listing } from "../types/listing.types";
 import { WEEK_DAYS } from "./booking-policy";
@@ -22,11 +23,11 @@ export class ListingDetailsPresenter {
   get specs() {
     const l = this.listing;
     return [
-      ...(l.guests ? [{ icon: "guests", label: "أقصى عدد أفراد", value: l.guests } as const] : []),
-      { icon: "bed", label: "الغرف", value: l.rooms } as const,
-      { icon: "bath", label: "الحمامات", value: l.bathrooms } as const,
-      { icon: "car", label: "الجراجات", value: l.garages } as const,
-      { icon: "area", label: "المساحة", value: `${l.area} م²` } as const,
+      ...(l.guests ? [{ icon: "guests", label: "أقصى عدد أفراد", value: formatNumber(l.guests) } as const] : []),
+      { icon: "bed", label: "الغرف", value: formatNumber(l.rooms) } as const,
+      { icon: "bath", label: "الحمامات", value: formatNumber(l.bathrooms) } as const,
+      { icon: "car", label: "الجراجات", value: formatNumber(l.garages) } as const,
+      { icon: "area", label: "المساحة", value: `${formatNumber(l.area)} م²` } as const,
     ];
   }
 
@@ -40,14 +41,14 @@ export class ListingDetailsPresenter {
       }),
     ];
     if (!this.isRent) return rows;
-    if ((l.minNights ?? 1) > 1) rows.push(["أقل مدة حجز", `${l.minNights} ليالي`]);
+    if ((l.minNights ?? 1) > 1) rows.push(["أقل مدة حجز", `${formatNumber(l.minNights!)} ليالي`]);
     const dayRules = WEEK_DAYS.flatMap((day, index) => {
       const nights = l.rules?.minByDay?.[index];
-      return nights ? [`${day}: ${nights}`] : [];
+      return nights ? [`${day}: ${formatNumber(nights)}`] : [];
     });
     if (dayRules.length) rows.push(["أقل ليالي حسب يوم الوصول", dayRules.join(" • ")]);
-    if (l.rules?.maxNights) rows.push(["أقصى مدة حجز", `${l.rules.maxNights} ليلة`]);
-    if (l.rules?.noticeDays) rows.push(["الحجز قبل الوصول بـ", `${l.rules.noticeDays} يوم`]);
+    if (l.rules?.maxNights) rows.push(["أقصى مدة حجز", `${formatNumber(l.rules.maxNights)} ليلة`]);
+    if (l.rules?.noticeDays) rows.push(["الحجز قبل الوصول بـ", `${formatNumber(l.rules.noticeDays)} يوم`]);
     return rows;
   }
 
