@@ -11,6 +11,10 @@ import { useUnitOptions } from "@/features/unit-options/hooks";
 import { unitOptionSchema } from "@/features/unit-options/schemas/unit-option.schema";
 import { UNIT_OPTION_TYPE_LABELS, UNIT_OPTION_TYPES, type CreateUnitOptionDto, type UnitOption } from "@/features/unit-options/types/unit-option.types";
 import { formatPrice } from "@/lib/utils";
+import { formatNumber } from "@/lib/number-format";
+import { matchesSearch } from "@/lib/text";
+import { Input } from "@/components/ui/input";
+import type { UnitOptionType } from "@/features/unit-options/types/unit-option.types";
 import type { FieldConfig } from "@/components/forms/generic-form";
 
 const fields: FieldConfig<CreateUnitOptionDto>[] = [
@@ -29,6 +33,9 @@ export function UnitOptionsPage() {
   const [editing, setEditing] = useState<UnitOption | null>(null);
   const [saved, setSaved] = useState(0);
   const [message, setMessage] = useState("");
+  const [type, setType] = useState<UnitOptionType | "all">("all");
+  const [status, setStatus] = useState<"all" | "active" | "stopped">("all");
+  const [search, setSearch] = useState("");
 
   const submit = async (dto: CreateUnitOptionDto) => {
     if (editing) await update.mutateAsync({ id: editing.id, dto });
@@ -43,7 +50,7 @@ export function UnitOptionsPage() {
       <div className="grid gap-5">
         <header>
           <h1 className="text-2xl font-bold">إدارة اختيارات الوحدات</h1>
-          <p className="mt-1 text-muted">أضف المميزات والخدمات ولوائح التنظيف التي تظهر كاختيارات عند إدارة الوحدة.</p>
+          <p className="mt-1 text-muted">أضف المميزات والخدمات ولوائح التنظيف. لوائح التنظيف بتظهر لما تطلب تنظيف، تختار منها البنود اللي المنظف هيعلّم عليها.</p>
         </header>
         {message && <p role="alert" className="text-sm text-destructive">{message}</p>}
         <CrudFormCard
@@ -58,13 +65,40 @@ export function UnitOptionsPage() {
           onSubmit={submit}
         />
         <QueryState query={query}>
-          {(rows) => (
+          {(all) => {
+            const rows = all.filter((o) =>
+              (type === "all" || o.type === type) &&
+              (status === "all" || (status === "active") === o.active) &&
+              (!search.trim() || matchesSearch(search, [o.name])));
+            const typeTabs: { value: UnitOptionType | "all"; label: string }[] = [
+              { value: "all", label: `الكل (${formatNumber(all.length)})` },
+              ...UNIT_OPTION_TYPES.map((t) => ({ value: t, label: `${t === "amenity" ? "المميزات" : t === "service" ? "الخدمات" : "لوائح التنظيف"} (${formatNumber(all.filter((o) => o.type === t).length)})` })),
+            ];
+            return (
+            <>
+            <div className="options-filter">
+              <div className="pill-tabs" role="tablist" aria-label="نوع الاختيار">
+                {typeTabs.map((tab) => (
+                  <button key={tab.value} type="button" role="tab" aria-selected={type === tab.value} className={type === tab.value ? "is-on" : ""} onClick={() => setType(tab.value)}>{tab.label}</button>
+                ))}
+              </div>
+              <div className="options-filter-row">
+                <Input type="search" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="دوّر بالاسم" aria-label="بحث في الاختيارات" />
+                <select className="message-pick" aria-label="الحالة" value={status} onChange={(e) => setStatus(e.target.value as typeof status)}>
+                  <option value="all">كل الحالات</option>
+                  <option value="active">المفعّل بس</option>
+                  <option value="stopped">الموقوف بس</option>
+                </select>
+                <span className="text-sm text-muted">ظاهر {formatNumber(rows.length)} من {formatNumber(all.length)}</span>
+              </div>
+            </div>
+            {rows.length === 0 ? <p className="empty-state">مفيش اختيارات بالفلتر ده.</p> : (
             <DataTable
               rows={rows}
               columns={[
                 { header: "النوع", cell: (option) => UNIT_OPTION_TYPE_LABELS[option.type] },
                 { header: "الاسم", cell: (option) => option.name },
-                { header: "السعر", cell: (option) => option.price ? `${formatPrice(option.price)} جنيه` : "—" },
+                { header: "السعر", cell: (option) => option.price ? formatPrice(option.price) : "—" },
                 { header: "الحالة", cell: (option) => option.active ? "مفعّل" : "موقوف" },
                 {
                   header: "إجراءات",
@@ -95,7 +129,10 @@ export function UnitOptionsPage() {
                 },
               ]}
             />
-          )}
+            )}
+            </>
+            );
+          }}
         </QueryState>
       </div>
     </RoleOnly>

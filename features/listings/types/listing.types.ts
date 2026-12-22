@@ -28,6 +28,7 @@ export interface Listing extends Omit<CreateListingDto, "price"> {
   minNights?: number;
   commission?: number; // نسبة المسوق، مش بتطلع للعامة
   cleaningRequestedAt?: string; // الأدمن طلب تنظيف ولسه ما اتنفذش
+  cleaningTasks?: string[]; // البنود اللي الأدمن اختارها لأمر التنظيف الحالي
   cleanerId?: string; // المنظف المسؤول عن الوحدة، الأدمن بس بيحدده
   blocked?: string[]; // أيام صاحب الوحدة قافلها
   rules?: BookingRules;

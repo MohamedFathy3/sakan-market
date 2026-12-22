@@ -5,16 +5,9 @@ import type { UserRepository } from "@/features/auth/server/user.repository";
 import type { Listing } from "@/features/listings/types/listing.types";
 import { HttpError } from "@/lib/server/errors";
 import type { Booking } from "@/features/bookings/types/booking.types";
-import { splitLines } from "@/lib/text";
-import { today } from "@/lib/date";
-import { DEFAULT_CLEANING_RULES } from "../config/default-rules";
+import { addDays, today } from "@/lib/date";
+import type { UnitOption } from "@/features/unit-options/types/unit-option.types";
 import type { CleaningItem, CleaningReportDto } from "../types/cleaning.types";
-
-// لوائح الوحدة، ولو مفيش: البنود الأساسية
-const rulesOf = (l: Listing) => {
-  const own = [...new Set(splitLines(l.cleaningRules))];
-  return own.length ? own : DEFAULT_CLEANING_RULES;
-};
 
 export interface CleaningLog { id: string; listingId: string; cleanerId: string; at: string; notes?: string; photos?: string[]; checkedRules: string[] }
 
@@ -25,7 +18,28 @@ export class CleaningService {
     private readonly logs: () => CleaningLog[],
     private readonly users: UserRepository,
     private readonly bookings: () => Booking[],
+    private readonly options: () => UnitOption[],
   ) {}
+
+  // بنود التنظيف العادية: كل «لوائح التنظيف» الشغّالة من صفحة اختيارات الوحدات
+  private rulesOf() {
+    return [...new Set(this.options().filter((o) => o.type === "cleaningRule" && o.active).map((o) => o.name.trim()).filter(Boolean))];
+  }
+
+  // بنود الأمر الحالي لو الأدمن اختارها، وإلا بنود الوحدة
+  private currentRules(l: Listing) {
+    return l.cleaningRequestedAt && l.cleaningTasks?.length ? l.cleaningTasks : this.rulesOf();
+  }
+
+  // أقرب ضيف هيسيب الوحدة من النهارده لحد بعد بكره
+  private departure(listingId: string) {
+    const from = today();
+    const until = addDays(from, 2);
+    const next = this.bookings()
+      .filter((b) => b.listingId === listingId && b.status === "confirmed" && b.checkOut >= from && b.checkOut <= until)
+      .sort((a, b) => a.checkOut.localeCompare(b.checkOut))[0];
+    return next && { bookingId: next.id, guest: next.name, date: next.checkOut, inDays: Math.round((Date.parse(next.checkOut) - Date.parse(from)) / 86_400_000) };
+  }
 
   // الأدمن بيشوف كل وحدات الإيجار، والمنظف وحداته بس
   itemsFor(user: User): CleaningItem[] {
@@ -45,10 +59,12 @@ export class CleaningService {
     return this.itemFor(user, id);
   }
 
-  request(user: User, id: string, requested: boolean) {
+  request(user: User, id: string, requested: boolean, tasks?: string[]) {
     const listing = this.rentListing(id);
     if (requested && !listing.cleanerId) throw HttpError.conflict("حدد المنظف المسؤول الأول");
     listing.cleaningRequestedAt = requested ? new Date().toISOString() : undefined;
+    const chosen = [...new Set((tasks ?? []).map((t) => t.trim()).filter(Boolean))];
+    listing.cleaningTasks = requested && chosen.length ? chosen : undefined;
     return this.itemFor(user, id);
   }
 
@@ -56,7 +72,7 @@ export class CleaningService {
     const listing = this.listings().find((l) => l.id === id);
     if (!listing) throw HttpError.notFound("الوحدة مش موجودة");
     if (listing.cleanerId !== cleaner.id) throw HttpError.forbidden("الوحدة دي مش مسؤول عنها");
-    const cleaningRules = rulesOf(listing);
+    const cleaningRules = this.currentRules(listing);
     if (cleaningRules.some((rule) => !report.checkedRules.includes(rule))) {
       throw HttpError.conflict("لازم تأكد على كل بنود التنظيف قبل إنهاء المهمة");
     }
@@ -64,6 +80,7 @@ export class CleaningService {
       throw HttpError.invalid("في بند تنظيف غير موجود في قائمة الوحدة");
     }
     listing.cleaningRequestedAt = undefined;
+    listing.cleaningTasks = undefined;
     this.logs().push({
       id: randomUUID(), listingId: id, cleanerId: cleaner.id, at: new Date().toISOString(),
       notes: report.notes || undefined, photos: report.photos, checkedRules: report.checkedRules,
@@ -99,7 +116,7 @@ export class CleaningService {
     const due = this.dueInsurance(l.id);
     return {
       id: l.id, listingId: l.id, title: l.title, city: l.city,
-      rooms: l.rooms, bathrooms: l.bathrooms, garages: l.garages, area: l.area, cleaningRules: rulesOf(l), defaultRules: !splitLines(l.cleaningRules).length,
+      rooms: l.rooms, bathrooms: l.bathrooms, garages: l.garages, area: l.area, cleaningRules: this.currentRules(l), defaultRules: true, customTasks: !!(l.cleaningRequestedAt && l.cleaningTasks?.length), departure: this.departure(l.id),
       lastReport: last && { notes: last.notes, photos: last.photos ?? [], checkedRules: last.checkedRules ?? [] },
       insuranceDue: due && { bookingId: due.id, guest: due.name, amount: due.insurance ?? 0, checkOut: due.checkOut },
       requestedAt: l.cleaningRequestedAt, cleanerId: l.cleanerId, cleanerName: this.users.findById(l.cleanerId ?? "")?.name,

@@ -19,7 +19,6 @@ import { formatPrice } from "@/lib/utils";
 const formSchema = listingSchema.omit({ price: true, imageUrl: true, amenities: true, services: true, cleaningRules: true }).extend({
   amenities: z.array(z.string()),
   services: z.array(z.string()),
-  cleaningRules: z.array(z.string()),
 }).refine((dto) => dto.purpose !== "rent" || !!dto.furnished, { path: ["furnished"], message: "حدد الوحدة مفروشة ولا لأ" });
 type Dto = z.infer<typeof formSchema>;
 
@@ -92,10 +91,6 @@ const fieldsFor = (locations: LocationOption[], unitOptions: UnitOption[]): Fiel
       section: EXTRAS, name: "services", label: UNIT_OPTION_TYPE_LABELS.service, type: "checkboxes", wide: true,
       options: (values) => checklistOptions(unitOptions, "service", values.services),
     },
-    {
-      section: EXTRAS, name: "cleaningRules", label: UNIT_OPTION_TYPE_LABELS.cleaningRule, type: "checkboxes", wide: true,
-      options: (values) => checklistOptions(unitOptions, "cleaningRule", values.cleaningRules),
-    },
     { section: "الوصف", name: "description", label: "الوصف", type: "textarea", wide: true },
   ];
 };
@@ -136,11 +131,10 @@ export function ListingForm({ initial, submitLabel, onSubmit }: {
               gallery: photos,
               amenities: splitLines(initial.amenities),
               services: splitLines(initial.services),
-              cleaningRules: splitLines(initial.cleaningRules),
             }
           : {
               title: "", description: "", purpose: "rent", type: "chalet", furnished: "", rentPeriod: "daily", governorate: "", city: "", zone: "", village: "", phase: "",
-              bathrooms: 1, garages: 0, gallery: "", amenities: [], houseRules: "", services: [], cleaningRules: [],
+              bathrooms: 1, garages: 0, gallery: "", amenities: [], houseRules: "", services: [],
             }}
         submitLabel={submitLabel}
         onSubmit={async (dto) => {
@@ -149,7 +143,6 @@ export function ListingForm({ initial, submitLabel, onSubmit }: {
             rentPeriod: dto.purpose !== "rent" ? undefined : dto.furnished === "no" ? "monthly" : dto.rentPeriod || "daily",
             amenities: dto.amenities.join("\n"),
             services: dto.services.join("\n"),
-            cleaningRules: dto.cleaningRules.join("\n"),
             imageUrl: "",
             code,
           });

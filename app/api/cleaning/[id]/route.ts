@@ -8,7 +8,10 @@ import { ok, parseBody } from "@/lib/server/http";
 type Context = { params: Promise<{ id: string }> };
 
 const assignSchema = z.object({ cleanerId: z.string().max(60).nullable() });
-const requestSchema = z.object({ requested: z.boolean() });
+const requestSchema = z.object({
+  requested: z.boolean(),
+  tasks: z.array(z.string().trim().min(1).max(200)).min(1, "اختار بند واحد على الأقل").max(40, "أقصى عدد 40 بند").optional(),
+});
 
 // الأدمن بيحدد المنظف المسؤول عن الوحدة
 export const PATCH = (request: Request, { params }: Context) =>
@@ -27,7 +30,7 @@ export const PUT = (request: Request, { params }: Context) =>
     if (error) return error;
     const body = await parseBody(request, requestSchema);
     if (body.error) return body.error;
-    return ok(cleaningService.request(user, (await params).id, body.data.requested), body.data.requested ? "تم إرسال أمر التنظيف" : "تم إلغاء الأمر");
+    return ok(cleaningService.request(user, (await params).id, body.data.requested, body.data.tasks), body.data.requested ? "تم إرسال أمر التنظيف" : "تم إلغاء الأمر");
   });
 
 // المنظف بيأكد إنه نضف وحدته، ومعاه ملاحظات وصور اختيارية

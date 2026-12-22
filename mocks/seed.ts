@@ -40,6 +40,9 @@ const demoStays: [string, string, number, Booking["status"], boolean][] = [
   ["l1", "2026-11-12", 2, "confirmed", false], ["l8", "2026-11-25", 5, "confirmed", false],
   ["l5", "2026-12-03", 4, "confirmed", true], ["l3", "2026-12-28", 4, "confirmed", false],
   ["l1", "2027-01-08", 3, "new", true], ["l6", "2027-01-15", 2, "new", false],
+  // ضيوف خارجين النهارده وبكره وبعد بكره، عشان صفحة التنظيف
+  ...([["l5", 0], ["l6", 1], ["l8", 2]] as const).map(([id, out]): [string, string, number, Booking["status"], boolean] =>
+    [id, new Date(Date.now() + (out - 3) * 86_400_000).toISOString().slice(0, 10), 3, "confirmed", false]),
 ];
 
 export const seedBookings: Booking[] = demoStays.map(([listingId, checkIn, nights, status, viaSales], index) => {
@@ -158,6 +161,8 @@ seedListings.forEach((listing) => {
   listing.services?.split("\n").forEach((value) => addSeedOption("service", value));
   listing.cleaningRules?.split("\n").forEach((value) => addSeedOption("cleaningRule", value));
 });
+// لوائح تنظيف عامة لأي وحدة ما اتختارلهاش بنود
+["تنظيف الحمامات", "مسح الأرضيات", "تفضية الزبالة"].forEach((value) => addSeedOption("cleaningRule", value));
 
 export const seedUnitOptions: UnitOption[] = [...seedOptionValues.values()].map((option, index) => ({
   ...option,

@@ -81,7 +81,7 @@ export function CleaningTask({ item }: { item: CleaningItem }) {
 
       <div className="clean-progress" aria-hidden><span style={{ width: `${rules.length ? (count / rules.length) * 100 : 100}%` }} /></div>
       <fieldset className="clean-checklist">
-        <legend>بنود التنظيف ({formatNumber(count)} من {formatNumber(rules.length)}){item.defaultRules && <small> • البنود الأساسية، صاحب الوحدة ما حددش بنود خاصة</small>}</legend>
+        <legend>بنود التنظيف ({formatNumber(count)} من {formatNumber(rules.length)}){item.customTasks ? <small> • اختارها الأدمن للأمر ده</small> : item.defaultRules && <small> • من لوائح التنظيف العامة</small>}</legend>
         {rules.map((rule) => (
           <label key={rule} className={checked.includes(rule) ? "is-done" : ""}>
             <input type="checkbox" checked={checked.includes(rule)} disabled={done.isPending} onChange={(e) => toggle(rule, e.target.checked)} />

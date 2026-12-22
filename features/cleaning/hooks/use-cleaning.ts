@@ -11,7 +11,7 @@ export function useCleaningMutations() {
   const onSuccess = () => client.invalidateQueries({ queryKey: queryKeys.cleaning });
   return {
     assign: useMutation({ mutationFn: ({ id, cleanerId }: { id: string; cleanerId: string | null }) => cleaningService.assign(id, cleanerId), onSuccess }),
-    request: useMutation({ mutationFn: ({ id, requested }: { id: string; requested: boolean }) => cleaningService.request(id, requested), onSuccess }),
+    request: useMutation({ mutationFn: ({ id, requested, tasks }: { id: string; requested: boolean; tasks?: string[] }) => cleaningService.request(id, requested, tasks), onSuccess }),
     done: useMutation({ mutationFn: ({ id, report }: { id: string; report?: CleaningReportDto }) => cleaningService.done(id, report), onSuccess }),
     returnInsurance: useMutation({ mutationFn: cleaningService.returnInsurance, onSuccess }),
   };

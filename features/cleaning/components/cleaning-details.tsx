@@ -42,7 +42,7 @@ export function CleaningDetails({ item }: { item: CleaningItem }) {
           </section>
 
           <section className="clean-block">
-            <h3>بنود التنظيف{item.defaultRules && <small className="text-muted"> (الأساسية)</small>}</h3>
+            <h3>بنود التنظيف{item.defaultRules && <small className="text-muted"> (لوائح التنظيف العامة)</small>}</h3>
             <ul className="stay-rules">{item.cleaningRules.map((rule) => <li key={rule}>{rule}</li>)}</ul>
           </section>
 
