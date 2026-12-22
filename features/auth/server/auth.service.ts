@@ -1,8 +1,8 @@
 import "server-only";
 import { randomUUID } from "node:crypto";
 import { HttpError } from "@/lib/server/errors";
-import type { CreateUserDto, LoginDto, RegisterDto } from "../schemas/auth.schema";
-import type { StoredUser, User } from "../types/auth.types";
+import type { CreateUserDto, LoginDto, PublicRegisterDto, RegisterDto } from "../schemas/auth.schema";
+import type { IdentityDoc, IdentityStatus, StoredUser, User } from "../types/auth.types";
 import type { PasswordHasher } from "./password-hasher";
 import type { UserPresenter } from "./user-presenter";
 import type { UserRepository } from "./user.repository";
@@ -25,6 +25,34 @@ export class AuthService {
     return this.insert({ name: dto.name, email: dto.email, phone: dto.phone, role: dto.role }, dto.password);
   }
 
+  // قبل ما نرفع الصور: الإيميل والرقم القومي مش متسجلين قبل كده
+  checkNewAccount(dto: PublicRegisterDto) {
+    if (this.users.findByEmail(dto.email.toLowerCase())) throw HttpError.conflict("الإيميل متسجل قبل كده");
+    if (this.users.findAll().some((u) => u.nationalId === dto.nationalId)) throw HttpError.conflict("الرقم القومي ده متسجل بحساب تاني");
+  }
+
+  // تسجيل من الموقع: الحساب بيتعمل بالهوية، والأدمن بيراجعها
+  registerWithIdentity(dto: PublicRegisterDto, docs: Partial<Record<IdentityDoc, string>>) {
+    this.checkNewAccount(dto);
+    const user = this.insert({ name: dto.name, email: dto.email, phone: dto.phone, role: dto.role, nationalId: dto.nationalId }, dto.password);
+    user.identity = { docs, status: "pending", submittedAt: new Date().toISOString() };
+    return user;
+  }
+
+  identityDoc(viewer: User, id: string, doc: IdentityDoc) {
+    if (viewer.role !== "admin" && viewer.id !== id) throw HttpError.forbidden("الصور دي للإدارة وصاحب الحساب بس");
+    const key = this.users.findById(id)?.identity?.docs[doc];
+    if (!key) throw HttpError.notFound("الصورة مش موجودة");
+    return key;
+  }
+
+  reviewIdentity(id: string, status: Exclude<IdentityStatus, "pending">, note?: string) {
+    const user = this.users.findById(id);
+    if (!user?.identity) throw HttpError.notFound("الحساب ده مالوش بيانات هوية");
+    user.identity = { ...user.identity, status, note: status === "rejected" ? note : undefined };
+    return this.presenter.toAdmin(user);
+  }
+
   // الأدمن بيضيف أي دور، والشركة بتضيف سيلز تابعين ليها بس
   createUser(actor: User, dto: CreateUserDto) {
     const byCompany = actor.role === "company";
@@ -41,7 +69,7 @@ export class AuthService {
 
   listFor(actor: User) {
     const list = actor.role === "admin" ? this.users.findAll() : this.users.findAll().filter((u) => u.companyId === actor.id);
-    return list.map((u) => this.presenter.toPublic(u));
+    return list.map((u) => (actor.role === "admin" ? this.presenter.toAdmin(u) : this.presenter.toPublic(u)));
   }
 
   setCompanyDiscount(id: string, discount: number) {

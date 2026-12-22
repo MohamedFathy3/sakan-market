@@ -7,31 +7,48 @@ import { PAY_METHODS } from "@/features/listings/schemas/listing.schema";
 import type { Listing } from "@/features/listings/types/listing.types";
 import { nightsBetween } from "@/lib/date";
 import { formatPrice } from "@/lib/utils";
-import { useManualBooking } from "../hooks/use-bookings";
-import { BOOKING_SOURCES, manualBookingSchema } from "../schemas/booking.schema";
+import { useManualBooking, useUpdateBooking } from "../hooks/use-bookings";
+import { BOOKING_SOURCES, bookingEditSchema, manualBookingSchema } from "../schemas/booking.schema";
 import { arabicNumber, formatDay } from "./month-calendar";
+import type { Booking } from "../types/booking.types";
 
 export interface BookingDraft { listingId: string; checkIn: string; checkOut: string }
 
 const num = (value: string) => (value === "" ? undefined : Number(value));
 
 // تسجيل حجز من لوحة التحكم: السعر بيتحسب من أسعار الوحدة وينفع يتعدل
-export function ManualBookingDialog({ listings, draft, onClose }: { listings: Listing[]; draft: BookingDraft | null; onClose: () => void }) {
+export function ManualBookingDialog({ listings, draft, booking, onClose }: { listings: Listing[]; draft: BookingDraft | null; booking?: Booking | null; onClose: () => void }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const create = useManualBooking();
-  const [form, setForm] = useState({ listingId: "", checkIn: "", checkOut: "", name: "", phone: "", total: "", status: "new" as "new" | "confirmed", adults: "", children: "", insurance: "", paid: "", payMethod: "", source: "واتساب", notes: "" });
+  const update = useUpdateBooking();
+  const [form, setForm] = useState({ listingId: "", checkIn: "", checkOut: "", name: "", phone: "", total: "", status: "new" as Booking["status"], adults: "", children: "", insurance: "", paid: "", payMethod: "", source: "واتساب", notes: "" });
   const [totalTouched, setTotalTouched] = useState(false);
   const [error, setError] = useState("");
 
   useEffect(() => {
-    if (!draft) return dialog.current?.close();
-    setForm((f) => ({ ...f, ...draft, name: "", phone: "", total: "", status: "new", adults: "", children: "", insurance: "", paid: "", payMethod: "", notes: "" }));
-    setTotalTouched(false);
+    if (!draft && !booking) return dialog.current?.close();
+    if (booking) {
+      const source = BOOKING_SOURCES.includes(booking.source as (typeof BOOKING_SOURCES)[number])
+        ? booking.source!
+        : booking.source ? "أخرى" : "الموقع";
+      setForm({
+        listingId: booking.listingId, checkIn: booking.checkIn, checkOut: booking.checkOut, name: booking.name,
+        phone: booking.phone, total: String(booking.total), status: booking.status,
+        adults: String(booking.adults ?? booking.guests ?? ""), children: String(booking.children ?? ""),
+        insurance: String(booking.insurance ?? ""), paid: String(booking.paid ?? ""),
+        payMethod: booking.payMethod ?? "", source, notes: booking.notes ?? "",
+      });
+      setTotalTouched(true);
+    } else {
+      setForm((f) => ({ ...f, ...draft!, name: "", phone: "", total: "", status: "new", adults: "", children: "", insurance: "", paid: "", payMethod: "", notes: "" }));
+      setTotalTouched(false);
+    }
     setError("");
     create.reset();
+    update.reset();
     dialog.current?.showModal();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [draft]);
+  }, [draft, booking]);
 
   const listing = listings.find((l) => l.id === form.listingId);
   const nights = form.checkIn && form.checkOut && form.checkOut > form.checkIn ? nightsBetween(form.checkIn, form.checkOut) : 0;
@@ -40,15 +57,31 @@ export function ManualBookingDialog({ listings, draft, onClose }: { listings: Li
   const remaining = (Number(total) || 0) - (Number(form.paid) || 0);
   const set = (key: keyof typeof form, value: string) => { setError(""); setForm((f) => ({ ...f, [key]: value })); };
 
-  const submit = async () => {
-    const parsed = manualBookingSchema.safeParse({
+  const values = {
       listingId: form.listingId, name: form.name, phone: form.phone, checkIn: form.checkIn, checkOut: form.checkOut,
       total: num(total), status: form.status, adults: num(form.adults), children: num(form.children),
       insurance: num(form.insurance), paid: num(form.paid), payMethod: form.payMethod, source: form.source, notes: form.notes,
-    });
-    if (!parsed.success) return setError(parsed.error.issues[0].message);
+  };
+
+  const submit = async () => {
     try {
-      await create.mutateAsync(parsed.data);
+      if (booking) {
+        const parsed = bookingEditSchema.safeParse({
+          name: values.name, phone: values.phone, checkIn: values.checkIn, checkOut: values.checkOut,
+          total: values.total, status: values.status, adults: values.adults ?? 0, children: values.children ?? 0,
+          insurance: values.insurance ?? 0, paid: values.paid ?? 0, payMethod: values.payMethod,
+          source: values.source, notes: values.notes,
+        });
+        if (!parsed.success) return setError(parsed.error.issues[0].message);
+        await update.mutateAsync({ id: booking.id, changes: parsed.data });
+      } else {
+        const parsed = manualBookingSchema.safeParse({
+          ...values,
+          status: form.status === "cancelled" ? "new" : form.status,
+        });
+        if (!parsed.success) return setError(parsed.error.issues[0].message);
+        await create.mutateAsync(parsed.data);
+      }
       onClose();
     } catch (failure) {
       setError((failure as Error).message);
@@ -59,13 +92,15 @@ export function ManualBookingDialog({ listings, draft, onClose }: { listings: Li
     <dialog ref={dialog} className="booking manual-booking" onClose={onClose} onClick={(event) => event.target === dialog.current && onClose()}>
       <div className="booking-body">
         <button type="button" className="booking-close" onClick={onClose} aria-label="إغلاق">×</button>
-        <h2>تسجيل حجز جديد</h2>
+        <h2>{booking ? "تعديل الحجز" : "تسجيل حجز جديد"}</h2>
         <div className="manual-grid">
-          <label className="field col-span-full">الوحدة
-            <select className={controlClass} value={form.listingId} onChange={(e) => set("listingId", e.target.value)}>
-              {listings.map((l) => <option key={l.id} value={l.id}>{l.title}</option>)}
-            </select>
-          </label>
+          {booking
+            ? <p className="field col-span-full"><b>الوحدة</b>{booking.listingTitle}</p>
+            : <label className="field col-span-full">الوحدة
+                <select className={controlClass} value={form.listingId} onChange={(e) => set("listingId", e.target.value)}>
+                  {listings.map((l) => <option key={l.id} value={l.id}>{l.title}</option>)}
+                </select>
+              </label>}
           <label className="field">الوصول<Input type="date" value={form.checkIn} onChange={(e) => set("checkIn", e.target.value)} /></label>
           <label className="field">المغادرة<Input type="date" value={form.checkOut} onChange={(e) => set("checkOut", e.target.value)} /></label>
           {nights > 0 && <p className="col-span-full text-sm font-bold text-primary">{formatDay(form.checkIn, { weekday: "long", day: "numeric", month: "long" })} ← {formatDay(form.checkOut, { weekday: "long", day: "numeric", month: "long" })} • {arabicNumber(nights)} ليالي</p>}
@@ -79,6 +114,7 @@ export function ManualBookingDialog({ listings, draft, onClose }: { listings: Li
             <div className="seg" role="group" aria-label="الحالة">
               <button type="button" aria-pressed={form.status === "new"} onClick={() => set("status", "new")}>مستني العربون</button>
               <button type="button" aria-pressed={form.status === "confirmed"} onClick={() => set("status", "confirmed")}>مؤكد</button>
+              {booking && <button type="button" aria-pressed={form.status === "cancelled"} onClick={() => set("status", "cancelled")}>ملغي</button>}
             </div>
           </div>
           <label className="field">الكبار<Input type="number" min="0" value={form.adults} placeholder="0" onChange={(e) => set("adults", e.target.value)} /></label>
@@ -103,7 +139,7 @@ export function ManualBookingDialog({ listings, draft, onClose }: { listings: Li
         </div>
         {error && <p role="alert" className="mt-2 text-sm text-destructive">{error}</p>}
         <div className="mt-4 flex gap-2">
-          <Button type="button" disabled={create.isPending} onClick={submit}>{create.isPending ? "لحظة..." : "حفظ الحجز"}</Button>
+          <Button type="button" disabled={create.isPending || update.isPending} onClick={submit}>{create.isPending || update.isPending ? "لحظة..." : booking ? "حفظ التعديل" : "حفظ الحجز"}</Button>
           <Button type="button" variant="outline" onClick={onClose}>إلغاء</Button>
         </div>
       </div>

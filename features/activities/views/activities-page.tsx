@@ -4,6 +4,7 @@ import { ActivityList } from "@/features/activities/components/activity-card";
 import { PageBanner } from "@/components/page-banner";
 import { SiteShell } from "@/components/site-shell";
 import { activityService } from "@/features/activities/server";
+import { coversPlace } from "@/features/activities/domain/activity-filter";
 import { ACTIVITY_CATEGORIES, activityFiltersSchema, PRICE_UNITS } from "@/features/activities/schemas/activity.schema";
 import {
   CATEGORY_LABELS, DURATION_LABELS, SORT_LABELS, UNIT_FILTER_LABELS,
@@ -20,7 +21,15 @@ export async function ActivitiesPage({ searchParams }: Props) {
   const { category } = filters;
   const all = await activityService.listPublic();
   const list = await activityService.listPublic(filters);
-  const locations = [...new Set(all.map((a) => a.location))];
+  // فلاتر المكان بالترتيب، وكل مستوى بيعرض بس اللي جوه المختار في اللي فوقه
+  const LEVELS = [["governorate", "المحافظة"], ["city", "المدينة"], ["zone", "المنطقة"], ["village", "القرية"], ["phase", "المرحلة"]] as const;
+  const placeFilters = LEVELS.map(([level, label], index) => {
+    const above = all.filter((a) => LEVELS.slice(0, index).every(([up]) => !filters[up]?.length || coversPlace(a, up, filters[up]!, activityService.placePath)));
+    const counts = new Map<string, number>();
+    above.forEach((a) => { const v = a[level]; if (v) counts.set(v, (counts.get(v) ?? 0) + 1); });
+    filters[level]?.forEach((v) => { if (!counts.has(v)) counts.set(v, 0); });
+    return { level, label, options: [...counts.entries()].sort((x, y) => y[1] - x[1]) };
+  }).filter((f) => f.options.length > 0);
   const active = Object.entries(filters).some(([key, value]) => key !== "sort" && (Array.isArray(value) ? value.length : value));
 
   const chip = (value?: ActivityCategory) => {
@@ -52,9 +61,14 @@ export async function ActivitiesPage({ searchParams }: Props) {
                   {Object.entries(SORT_LABELS).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
                 </select>
               </fieldset>
-              <fieldset><legend>المكان</legend>
-                {locations.map((place) => <label key={place}><input type="checkbox" name="location" value={place} defaultChecked={filters.location?.includes(place)} />{place}</label>)}
-              </fieldset>
+              {placeFilters.map((f) => (
+                <fieldset key={f.level}><legend>{f.label}</legend>
+                  {f.options.map(([value, n]) => (
+                    <label key={value}><input type="checkbox" name={f.level} value={value} defaultChecked={filters[f.level]?.includes(value)} />{value}<span className="filters-n">{n}</span></label>
+                  ))}
+                </fieldset>
+              ))}
+              {filters.location?.map((place) => <input key={place} type="hidden" name="location" value={place} />)}
               <fieldset><legend>السعر (جنيه)</legend>
                 <div className="filters-range">
                   <input type="number" min="0" name="minPrice" placeholder="من" defaultValue={filters.minPrice} aria-label="أقل سعر" />

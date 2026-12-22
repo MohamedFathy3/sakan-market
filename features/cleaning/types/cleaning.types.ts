@@ -19,6 +19,19 @@ export interface Departure {
   inDays: number;
 }
 
+// تقرير تنظيف خلص: البنود المطلوبة واللي اتعلّم عليها، والملاحظات والصور
+export interface CleaningReport {
+  id: string;
+  at: string;
+  requestedAt?: string;
+  requestNotes?: string;
+  cleanerName: string;
+  tasks: string[];
+  checkedRules: string[];
+  notes?: string;
+  photos: string[];
+}
+
 export interface CleaningItem {
   id: string; // نفس رقم الوحدة، للجداول
   listingId: string;
@@ -30,11 +43,14 @@ export interface CleaningItem {
   area: number;
   cleaningRules: string[];
   defaultRules: boolean; // الوحدة ما اتختارلهاش بنود، فدي لوائح التنظيف العامة
+  checked: string[]; // اللي المنظف علّم عليه لحد دلوقتي في الأمر الحالي
+  reports: CleaningReport[]; // آخر 10 تنضيفات
   customTasks: boolean; // البنود دي الأدمن اختارها للأمر ده
   departure?: Departure; // ضيف خارج النهارده أو بكره أو بعد بكره
   cleanerId?: string;
   cleanerName?: string;
   requestedAt?: string; // مطلوب تنظيف دلوقتي
+  requestNotes?: string; // ملاحظات الأدمن على أمر التنظيف الحالي
   lastCleanedAt?: string;
   lastCleanedBy?: string;
   lastReport?: { notes?: string; photos: string[]; checkedRules: string[] };

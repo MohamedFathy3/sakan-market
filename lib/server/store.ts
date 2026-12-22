@@ -31,10 +31,11 @@ const createStore = () => ({
   banners: seedBanners.map((b): Banner => ({ ...b })),
   visits: new Map<string, { salesId: string; listingId?: string }>(), // المفتاح بيمنع تكرار نفس الزائر في اليوم
   uploads: new Map<string, { type: string; bytes: ArrayBuffer }>(), // الصور المرفوعة
+  identityDocs: new Map<string, { type: string; bytes: ArrayBuffer }>(), // صور البطاقات والصور الشخصية: مش بتتعرض للعامة
 });
 
 // لو شكل الداتا اتغير زود الرقم، عشان dev server ما يفضلش ماسك النسخة القديمة
-const STORE_VERSION = 21;
+const STORE_VERSION = 24;
 
 const globalStore = globalThis as unknown as { mockStore?: { version: number; data: ReturnType<typeof createStore> } };
 if (globalStore.mockStore?.version !== STORE_VERSION) globalStore.mockStore = { version: STORE_VERSION, data: createStore() };

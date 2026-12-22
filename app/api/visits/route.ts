@@ -3,10 +3,11 @@ import { salesService } from "@/features/sales/server";
 import { handle } from "@/lib/server/errors";
 import { requireRole } from "@/lib/server/guard";
 import { ok, parseBody } from "@/lib/server/http";
+import { SALES_ROLES } from "@/features/auth/domain/roles";
 
 export const GET = () =>
   handle(async () => {
-    const { user, error } = await requireRole(["sales"]);
+    const { user, error } = await requireRole(SALES_ROLES);
     return error ?? ok(salesService.stats(user));
   });
 

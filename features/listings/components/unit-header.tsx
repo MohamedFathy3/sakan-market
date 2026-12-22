@@ -44,7 +44,7 @@ export function UnitHeader({ listing }: { listing: Listing }) {
   const duplicate = () =>
     run(async () => {
       const copy = await create.mutateAsync(listingSchema.parse({ ...listing, title: `${listing.title} (نسخة)`.slice(0, 120) }));
-      await settings.mutateAsync({ id: copy.id, hidden: true, pricing: listing.pricing, minNights: listing.minNights, commission: listing.commission, contactPhone: listing.contactPhone, rules: listing.rules, terms: listing.terms, stay: listing.stay });
+      await settings.mutateAsync({ id: copy.id, hidden: true, pricing: listing.pricing, minNights: listing.minNights, minMonths: listing.minMonths, commission: listing.commission, contactPhone: listing.contactPhone, rules: listing.rules, terms: listing.terms, stay: listing.stay, expenses: listing.expenses, excluded: listing.excluded });
       router.push(`/dashboard/listings/${copy.id}`);
     });
 

@@ -39,14 +39,14 @@ export function AdminCleaning({ items, cleaners }: { items: CleaningItem[]; clea
   const selectShown = (on: boolean) => setSelected((list) => (on ? [...new Set([...list, ...rows.map((r) => r.listingId)])] : list.filter((id) => !rows.some((r) => r.listingId === id))));
 
   // يعيّن المنظف لكل الوحدات المختارة، ولو فيه بنود يبعتله أمر التنظيف بيها
-  const apply = async (tasks?: string[]) => {
+  const apply = async (tasks?: string[], notes?: string) => {
     if (!cleanerId) return setMessage("اختار المنظف الأول");
     setBusy(true);
     setMessage("");
     try {
       for (const id of selected) {
         await cleaningService.assign(id, cleanerId);
-        if (tasks) await cleaningService.request(id, true, tasks);
+        if (tasks) await cleaningService.request(id, true, tasks, notes);
       }
       const name = cleaners.find((c) => c.id === cleanerId)?.name ?? "";
       setMessage(`${tasks ? "اتبعت أمر التنظيف لـ" : "اتعيّن"} ${name} على ${formatNumber(selected.length)} وحدات ✓`);
@@ -61,11 +61,11 @@ export function AdminCleaning({ items, cleaners }: { items: CleaningItem[]; clea
   };
 
   // أمر لوحدة واحدة من الجدول
-  const requestOne = async (tasks: string[]) => {
+  const requestOne = async (tasks: string[], notes: string) => {
     const unit = asking.units[0];
     setBusy(true);
     try {
-      await request.mutateAsync({ id: unit.listingId, requested: true, tasks });
+      await request.mutateAsync({ id: unit.listingId, requested: true, tasks, notes });
       setMessage(`اتبعت أمر تنظيف «${unit.title}» بـ ${formatNumber(tasks.length)} بنود ✓`);
       setAsking({ units: [], bulk: false });
     } catch (error) {
@@ -126,7 +126,7 @@ export function AdminCleaning({ items, cleaners }: { items: CleaningItem[]; clea
             {
               header: "آخر تنظيف",
               cell: (i) => i.requestedAt
-                ? <span className="status status-pending">مطلوب تنظيف ⏳ {formatDateTime(i.requestedAt)}</span>
+                ? <span className="status status-pending">مطلوب ⏳ {formatDateTime(i.requestedAt)}<br /><small>علّم على {formatNumber(i.checked.length)} من {formatNumber(i.cleaningRules.length)} بنود</small></span>
                 : i.lastCleanedAt
                 ? <span className="status status-approved">اتنضفت ✓ {formatDateTime(i.lastCleanedAt)}{i.lastCleanedBy ? ` • ${i.lastCleanedBy}` : ""}</span>
                 : <span className="status status-pending">لسه ما اتنضفتش</span>,
@@ -137,7 +137,7 @@ export function AdminCleaning({ items, cleaners }: { items: CleaningItem[]; clea
                 ? <Button variant="outline" disabled={request.isPending} onClick={() => request.mutate({ id: i.listingId, requested: false })}>إلغاء الأمر</Button>
                 : <Button disabled={!i.cleanerId || request.isPending} title={i.cleanerId ? "" : "حدد المنظف الأول"} onClick={() => setAsking({ units: [i], bulk: false })}>اطلب تنظيف</Button>,
             },
-            { header: "التفاصيل", cell: (i) => <CleaningDetails item={i} /> },
+            { header: "التقرير", cell: (i) => <CleaningDetails item={i} /> },
           ]}
         />
       )}
@@ -146,7 +146,7 @@ export function AdminCleaning({ items, cleaners }: { items: CleaningItem[]; clea
         units={asking.units}
         busy={busy}
         onClose={() => setAsking({ units: [], bulk: false })}
-        onConfirm={(tasks) => (asking.bulk ? apply(tasks) : requestOne(tasks))}
+        onConfirm={(tasks, notes) => (asking.bulk ? apply(tasks, notes) : requestOne(tasks, notes))}
       />
     </>
   );

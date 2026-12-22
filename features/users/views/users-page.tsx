@@ -5,7 +5,7 @@ import { GenericForm } from "@/components/forms/generic-form";
 import { RoleOnly } from "@/features/auth/components/can";
 import { Card } from "@/components/ui/card";
 import { useAuth } from "@/features/auth/context/auth-context";
-import { hasRole, USER_MANAGERS } from "@/features/auth/domain/roles";
+import { USER_MANAGERS, hasRole, isCleaner, isSales } from "@/features/auth/domain/roles";
 import { createUserSchema } from "@/features/auth/schemas/auth.schema";
 import { userFields } from "@/features/users/config/user-form";
 import { useUserMutations, useUsers } from "@/features/users/hooks/use-users";
@@ -14,6 +14,7 @@ import { CleanerUnits } from "@/features/cleaning/components/cleaner-units";
 import Link from "next/link";
 import { formatNumber } from "@/lib/number-format";
 import { DiscountCell } from "@/components/dashboard/discount-cell";
+import { IdentityReview } from "@/features/users/components/identity-review";
 
 export function UsersPage() {
   const { user } = useAuth();
@@ -45,7 +46,8 @@ export function UsersPage() {
               { header: "الإيميل", cell: (u) => u.email },
               { header: "الموبايل", cell: (u) => u.phone },
               { header: "النوع", cell: (u) => ROLE_LABELS[u.role] },
-              ...(admin ? [{ header: "خصم الشركة", cell: (u: User) => (u.role === "company" ? <DiscountCell user={u} onSave={(discount) => setDiscount.mutate({ id: u.id, discount })} /> : u.role === "sales" && u.companyId ? "نسبة شركته" : "—") }, { header: "النقاط", cell: (u: User) => (u.role === "owner" || u.role === "company" ? <Link href="/dashboard/points" className="font-bold text-primary">{formatNumber(u.points ?? 0)} نقطة</Link> : "—") }, { header: "وحدات المنظف", cell: (u: User) => (u.role === "cleaner" ? <CleanerUnits cleaner={u} /> : "—") }] : []),
+              ...(admin ? [{ header: "الهوية", cell: (u: User) => <IdentityReview user={u} /> }] : []),
+              ...(admin ? [{ header: "خصم الشركة", cell: (u: User) => (u.role === "company" ? <DiscountCell user={u} onSave={(discount) => setDiscount.mutate({ id: u.id, discount })} /> : isSales(u.role) && u.companyId ? "نسبة شركته" : "—") }, { header: "النقاط", cell: (u: User) => (u.role === "owner" || u.role === "company" ? <Link href="/dashboard/points" className="font-bold text-primary">{formatNumber(u.points ?? 0)} نقطة</Link> : "—") }, { header: "وحدات المنظف", cell: (u: User) => (isCleaner(u.role) ? <CleanerUnits cleaner={u} /> : "—") }] : []),
             ]}
           />
         )}

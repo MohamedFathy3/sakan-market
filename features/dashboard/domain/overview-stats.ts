@@ -2,6 +2,7 @@ import { BookingStats } from "@/features/bookings/domain/booking-stats";
 import type { Booking } from "@/features/bookings/types/booking.types";
 import type { Listing } from "@/features/listings/types/listing.types";
 import type { User } from "@/features/auth/types/auth.types";
+import { isSales } from "@/features/auth/domain/roles";
 
 export type StatCard = [label: string, value: string];
 
@@ -20,7 +21,7 @@ export class OverviewStats {
     this.stats = new BookingStats(bookings);
   }
 
-  get isSales() { return this.user.role === "sales"; }
+  get isSales() { return isSales(this.user.role); }
   get bookings() { return this.stats.bookings; }
 
   cards(): StatCard[] {

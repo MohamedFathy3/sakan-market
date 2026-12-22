@@ -5,6 +5,7 @@ import { Input } from "@/components/ui/input";
 import { useListingMutations } from "../hooks/use-listings";
 import { formatPrice } from "@/lib/utils";
 import { RENT_PERIOD_LABELS, rentPeriodOf } from "../domain/rent-period";
+import { MinMonthsPicker } from "./min-months-picker";
 import { pricingSchema, settingsSchema } from "../schemas/listing.schema";
 import type { Listing, Pricing } from "../types/listing.types";
 
@@ -22,6 +23,8 @@ export function PriceEditor({ listing }: { listing: Listing }) {
   const nightly = period === "daily" || period === "both";
   const [commission, setCommission] = useState(String(listing.commission ?? 0));
   const [weekendOn, setWeekendOn] = useState(listing.pricing?.weekend != null);
+  const [minMonths, setMinMonths] = useState(listing.minMonths ?? 1);
+  const monthly = period === "monthly" || period === "both";
 
   const change = (next: Partial<Pricing>) => {
     setMessage("");
@@ -33,7 +36,7 @@ export function PriceEditor({ listing }: { listing: Listing }) {
   const save = async () => {
     // سعر الشهر بيتحفظ هنا لو "الاتنين" بس، ولو بالشهر بس بيبقى هو السعر الأساسي
     const checked = pricingSchema.safeParse({ ...pricing, monthly: period === "daily" ? undefined : pricing.monthly });
-    const rules = settingsSchema.safeParse({ commission: Number(commission) || 0 });
+    const rules = settingsSchema.safeParse({ commission: Number(commission) || 0, ...(monthly && { minMonths }) });
     if (!rules.success) return setMessage(rules.error.issues[0].message);
     if (!checked.success || !(Number(price) > 0)) return setMessage("راجع الأرقام: الأسعار لازم تكون أكبر من صفر، والمناسبات محتاجة سعر وتاريخ صحيح.");
     if (period === "both" && !checked.data.monthly) return setMessage("اكتب سعر الشهر كمان، أو غيّر نظام الإيجار لـ «باليوم» من تاب التفاصيل.");
@@ -57,12 +60,14 @@ export function PriceEditor({ listing }: { listing: Listing }) {
     <div className={rent ? "price-grid" : "grid gap-4"}>
       <section className="panel price-main">
         <h2>{rent ? "آخر خطوة: السعر" : "سعر البيع"}</h2>
-        {period && <p className="mb-3 text-sm text-muted">نظام الإيجار: <b>{RENT_PERIOD_LABELS[period]}</b>{listing.furnished === "no" ? " (غير مفروش)" : ""}. بيتغير من تاب التفاصيل.</p>}
+        {period && <p className="mb-3 text-sm text-muted">نظام الإيجار: <b>{RENT_PERIOD_LABELS[period]}</b>{listing.usage === "commercial" ? " (تجاري)" : listing.furnished === "no" ? " (غير مفروش)" : ""}. بيتغير من تاب التفاصيل.</p>}
         <div className="price-card">
           <input type="number" min="1" className="price-big" value={price} placeholder="اكتب السعر" aria-label={!rent ? "سعر البيع" : nightly ? "سعر الليلة" : "سعر الشهر"} onChange={(e) => { setPrice(e.target.value); setMessage(""); }} />
           <span>جنيه</span>
           <small>{!rent ? "إجمالي سعر الوحدة" : nightly ? "في الليلة، من الأحد للأربعاء" : "في الشهر"}</small>
         </div>
+
+        {period === "monthly" && <MinMonthsPicker value={minMonths} onChange={(n) => { setMinMonths(n); setMessage(""); }} />}
 
         {nightly && (
           <>
@@ -83,6 +88,7 @@ export function PriceEditor({ listing }: { listing: Listing }) {
               <span>جنيه</span>
               <small>في الشهر</small>
             </div>}
+            {period === "both" && <MinMonthsPicker value={minMonths} onChange={(n) => { setMinMonths(n); setMessage(""); }} />}
           </>
         )}
       </section>

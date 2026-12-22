@@ -23,6 +23,15 @@ export class UploadService {
     return `/api/uploads/${id}`;
   }
 
+  // نفس الفحص، بس بيرجّع المفتاح بس (للتخزين الخاص)
+  async saveKey(file: unknown) {
+    return (await this.save(file)).split("/").pop()!;
+  }
+
+  delete(id: string) {
+    this.images.delete(id);
+  }
+
   get(id: string) {
     const image = this.images.get(id);
     if (!image) throw HttpError.notFound("الصورة مش موجودة");

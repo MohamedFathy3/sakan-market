@@ -15,7 +15,8 @@ export class UnitOptionPolicy implements CrudPolicy<UnitOption, CreateUnitOption
   }
 
   toChanges(dto: CreateUnitOptionDto) {
-    return { ...dto };
+    // لو بقت مجانية السعر القديم يتمسح
+    return { ...dto, price: dto.type === "service" && !dto.free ? dto.price : undefined };
   }
 
   async validate(dto: CreateUnitOptionDto, current?: UnitOption): Promise<Violation | null> {

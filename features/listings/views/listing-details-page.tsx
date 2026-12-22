@@ -128,11 +128,26 @@ export async function ListingDetailsPage({ params, searchParams }: Props) {
                     {services.map((s) => (
                       <li key={s.name}>
                         <span>{s.name}</span>
-                        <b className={s.price ? "" : "is-free"}>{s.price ? formatPrice(s.price) : "مجانية"}</b>
+                        <b className={s.price ? "" : "is-free"}>{s.price ? formatPrice(s.price) : "من غير رسوم"}</b>
                       </li>
                     ))}
                   </ul>
                   <p className="muted-note">الخدمات المدفوعة بتتحاسب مع صاحب الوحدة بشكل منفصل عن إجمالي الحجز.</p>
+                </section>
+              )}
+              {rent && (listing.expenses?.length ?? 0) > 0 && (
+                <section className="unit-section">
+                  <h2>مصاريف الوحدة</h2>
+                  <ul className="services">
+                    {listing.expenses!.map((fee) => <li key={fee.name}><span>{fee.name}</span><b>{formatPrice(fee.price)}</b></li>)}
+                  </ul>
+                  <p className="muted-note">المصاريف دي بتتدفع زيادة على سعر الإيجار.</p>
+                </section>
+              )}
+              {rent && (listing.excluded?.length ?? 0) > 0 && (
+                <section className="unit-section">
+                  <h2>غير شامل في السعر</h2>
+                  <ul className="excluded-list">{listing.excluded!.map((item) => <li key={item}>{item}</li>)}</ul>
                 </section>
               )}
               {rent && terms && (terms.deposit > 0 || terms.insuranceType !== "none" || terms.methods.length > 0 || terms.cancellation) && (

@@ -1,6 +1,7 @@
 import "server-only";
 import type { User } from "../types/auth.types";
 import type { UserRepository } from "./user.repository";
+import { isSales } from "@/features/auth/domain/roles";
 
 // خصم الشركات: الشركة بنسبتها، وموظفوها (السيلز التابع ليها) بنفس النسبة
 export class PartnerDiscount {
@@ -8,7 +9,7 @@ export class PartnerDiscount {
 
   of({ role, discount, companyId }: Pick<User, "role" | "discount" | "companyId">) {
     if (role === "company") return discount ?? 0;
-    if (role === "sales" && companyId) {
+    if (isSales(role) && companyId) {
       const company = this.users.findById(companyId);
       return company?.role === "company" ? (company.discount ?? 0) : 0;
     }

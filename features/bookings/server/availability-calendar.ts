@@ -11,16 +11,16 @@ export class AvailabilityCalendar {
     private readonly listings: () => Listing[],
   ) {}
 
-  confirmedRanges(listingId: string) {
+  confirmedRanges(listingId: string, excludeBookingId?: string) {
     return [
-      ...this.bookings().filter((b) => b.listingId === listingId && b.status === "confirmed").map(({ checkIn, checkOut }) => ({ checkIn, checkOut })),
+      ...this.bookings().filter((b) => b.id !== excludeBookingId && b.listingId === listingId && b.status === "confirmed").map(({ checkIn, checkOut }) => ({ checkIn, checkOut })),
       ...(this.listings().find((l) => l.id === listingId)?.blocked ?? []).map((day) => ({ checkIn: day, checkOut: addDays(day, 1) })),
     ];
   }
 
   // يوم المغادرة ينفع يبقى يوم وصول لحجز تاني
-  overlaps(listingId: string, checkIn: string, checkOut: string) {
-    return this.confirmedRanges(listingId).some((range) => checkIn < range.checkOut && checkOut > range.checkIn);
+  overlaps(listingId: string, checkIn: string, checkOut: string, excludeBookingId?: string) {
+    return this.confirmedRanges(listingId, excludeBookingId).some((range) => checkIn < range.checkOut && checkOut > range.checkIn);
   }
 }
 

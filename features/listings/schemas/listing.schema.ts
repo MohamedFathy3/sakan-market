@@ -27,7 +27,7 @@ export const listingSchema = z.object({
   title: z.string().trim().min(5, "العنوان قصير").max(120),
   description: z.string().trim().min(10, "الوصف قصير").max(3000),
   purpose: z.enum(["sale", "rent"]),
-  type: z.enum(["chalet", "apartment", "villa", "studio"]),
+  type: z.enum(["chalet", "apartment", "villa", "studio", "shop", "office", "clinic"], { error: "اختار نوع الوحدة" }),
   // السعر بيتحدد من تاب الأسعار، فمش مطلوب وقت إنشاء الوحدة
   price: z.number().positive("السعر لازم يكون أكبر من صفر").optional(),
   // الموقع: المحافظة ← المدينة ← المنطقة ← القرية ← المرحلة
@@ -66,6 +66,7 @@ export const listingSchema = z.object({
   completion: choice(["ready", "offplan"]),
   finishing: choice(["finished", "semi", "none"]),
   furnished: choice(["yes", "no"]),
+  usage: choice(["residential", "commercial"]), // استخدام العقار: سكني أو تجاري
   rentPeriod: choice(["daily", "monthly", "both"]), // للإيجار بس، وغير المفروش monthly بس
   payment: choice(["cash", "installment", "both"]),
   downPayment: money.optional(),
@@ -98,7 +99,7 @@ export const CANCEL_PRESETS = {
   متوسطة: "استرداد العربون كامل لو الإلغاء قبل الوصول بـ 7 أيام، وبعدها نصه.",
   صارمة: "العربون مش بيرجع بعد تأكيد الحجز.",
 } as const;
-export const HOLD_HOURS = [6, 12, 24, 48, 0] as const;
+export const HOLD_HOURS = [1,3,6, 12, 24, 48, 0] as const;
 
 const count = (max: number) => z.number().int().min(1).max(max);
 const time = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, "الميعاد غير صحيح").or(z.literal(""));
@@ -128,6 +129,13 @@ export const paymentSchema = z
   })
   .refine((v) => v.depositType === "amount" || v.deposit <= 100, "نسبة العربون مينفعش تعدي 100٪");
 
+// مصاريف الوحدة: بند وسعره (زي الكهربا أو نضافة الخروج)
+export const expensesSchema = z.array(z.object({
+  name: z.string().trim().min(2, "اكتب اسم البند").max(60, "اسم البند طويل"),
+  price: z.number({ error: "اكتب سعر البند" }).positive("سعر البند لازم يكون أكبر من صفر").max(1_000_000),
+})).max(20, "أقصى حاجة ٢٠ بند");
+// حاجات مش داخلة في سعر الوحدة: بند بس من غير سعر
+export const excludedSchema = z.array(z.string().trim().min(2, "اكتب البند").max(80, "البند طويل")).max(20, "أقصى حاجة ٢٠ بند");
 export const staySchema = z.object({ checkInTime: time, checkOutTime: time, rules: z.array(z.string().trim().min(2).max(120)).max(20), agree: z.boolean() });
 
 
@@ -139,10 +147,13 @@ export const settingsSchema = z.object({
   pricing: pricingSchema.optional(),
   blocked: z.array(z.iso.date()).max(1000).optional(),
   minNights: z.number().int().min(1, "على الأقل ليلة").max(60).optional(),
+  minMonths: z.number().int().min(1, "على الأقل شهر").max(36, "أقصى حاجة ٣٦ شهر").optional(), // أقل مدة للإيجار الشهري
   commission: z.number().min(0).max(50, "أقصى عمولة 50٪").optional(),
   rules: rulesSchema.optional(),
   terms: paymentSchema.optional(),
   stay: staySchema.optional(),
+  expenses: expensesSchema.optional(),
+  excluded: excludedSchema.optional(),
   contactPhone: z.string().regex(/^01[0125]\d{8}$/, "رقم موبايل مصري غير صحيح").optional(),
 });
 
@@ -170,7 +181,7 @@ export const listingFiltersSchema = z
     city: text,
     phase: text,
     purpose: z.enum(["sale", "rent"]).optional().catch(undefined),
-    type: list(LIST_SEPARATORS.type, ["chalet", "apartment", "villa", "studio"] as const),
+    type: list(LIST_SEPARATORS.type, ["chalet", "apartment", "villa", "studio", "shop", "office", "clinic"] as const),
     minPrice: positive,
     maxPrice: positive,
     rooms: upTo(MAX_ROOMS),

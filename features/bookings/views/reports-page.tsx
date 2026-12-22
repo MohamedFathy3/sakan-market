@@ -10,12 +10,13 @@ import { useBookings } from "@/features/bookings/hooks/use-bookings";
 import { BookingReport } from "@/features/bookings/domain/booking-report";
 import { formatDate, formatPrice } from "@/lib/utils";
 import { BOOKING_LABELS, type Booking } from "@/features/bookings/types/booking.types";
+import { isSales } from "@/features/auth/domain/roles";
 
 function Report({ bookings }: { bookings: Booking[] }) {
   const { user } = useAuth();
   const [from, setFrom] = useState("");
   const [to, setTo] = useState("");
-  const report = new BookingReport(bookings, from, to, user?.role === "sales");
+  const report = new BookingReport(bookings, from, to, isSales(user?.role));
   const { rows } = report;
   const totals = report.totals(formatPrice);
 

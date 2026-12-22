@@ -4,7 +4,7 @@ import { parseServices } from "../schemas/listing.schema";
 import { DETAIL_LABELS, PURPOSE_LABELS, TYPE_LABELS, type DetailKey, type Listing } from "../types/listing.types";
 import { BookingPolicy, WEEK_DAYS } from "./booking-policy";
 import { listingImages } from "./listing-images";
-import { priceKind, RENT_PERIOD_LABELS, rentPeriodOf } from "./rent-period";
+import { monthsText, priceKind, RENT_PERIOD_LABELS, rentPeriodOf } from "./rent-period";
 import { searchHref } from "./listing-search-params";
 
 export type DetailRow = [label: string, value: string];
@@ -56,6 +56,8 @@ export class ListingDetailsPresenter {
       if (deposit) rows.push({ icon: "card", title: `الحجز بيتأكد بعربون ${deposit}`, text: `والباقي ${new BookingPolicy(this.listing).balanceText()}.` });
       if (terms?.cancellation) rows.push({ icon: "shield", title: "شروط الإلغاء", text: terms.cancellation });
       if ((minNights ?? 1) > 1) rows.push({ icon: "moon", title: `أقل مدة حجز ${formatNumber(minNights!)} ليالي`, text: "" });
+    } else if (this.isRent) {
+      if ((this.listing.minMonths ?? 1) > 1) rows.push({ icon: "moon", title: `أقل مدة إيجار ${monthsText(this.listing.minMonths!)}`, text: "" });
     } else if (!this.isRent) {
       const label = (key: DetailKey, value?: string) => (value ? (DETAIL_LABELS[key].values as Record<string, string>)[value] : "");
       if (completion) rows.push({ icon: "home", title: label("completion", completion), text: `${TYPE_LABELS[this.listing.type]} ${label("furnished", furnished)}`.trim() });
@@ -86,6 +88,7 @@ export class ListingDetailsPresenter {
     ];
     const period = rentPeriodOf(l);
     if (period) rows.push(["نظام الإيجار", RENT_PERIOD_LABELS[period]]);
+    if (period && period !== "daily" && (l.minMonths ?? 1) > 1) rows.push(["أقل مدة إيجار بالشهر", monthsText(l.minMonths!)]);
     if (!this.isNightly) return rows;
     if ((l.minNights ?? 1) > 1) rows.push(["أقل مدة حجز", `${formatNumber(l.minNights!)} ليالي`]);
     const dayRules = WEEK_DAYS.flatMap((day, index) => {

@@ -16,9 +16,11 @@ const ICONS = {
   calendar: "M7 3v3m10-3v3M4 9h16M5 5h14a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1Z",
   card: "M4 6h16a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1Zm-1 4h18M7 14h4",
   list: "M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01",
+  coins: "M12 8c4.4 0 8-1.3 8-3s-3.6-3-8-3-8 1.3-8 3 3.6 3 8 3Zm-8-3v6c0 1.7 3.6 3 8 3s8-1.3 8-3V5M4 11v6c0 1.7 3.6 3 8 3s8-1.3 8-3v-6",
+  minus: "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18ZM8 12h8",
 };
 
-type SectionKind = "rules" | "payment" | "stay";
+type SectionKind = "rules" | "payment" | "stay" | "expenses" | "excluded";
 interface FormProps { source: Listing; targets: string[]; picker: ReactNode }
 
 // اختيار الوحدات اللي القسم هيتحفظ عليها: الوحدات المختارة كـ chips، و«+» بيفتح قايمة تختار منها
@@ -250,12 +252,75 @@ function StayForm({ source, targets, picker }: FormProps) {
   );
 }
 
-const FORMS: Record<SectionKind, (props: FormProps) => ReactNode> = { rules: RulesForm, payment: PaymentForm, stay: StayForm };
+// مصاريف الوحدة: كل سطر بند وسعره
+function ExpensesForm({ source, targets, picker }: FormProps) {
+  const [rows, setRows] = useState(() => (source.expenses?.length ? source.expenses : [{ name: "", price: 0 }]).map((r) => ({ name: r.name, price: r.price ? String(r.price) : "" })));
+  const set = (index: number, next: Partial<(typeof rows)[number]>) => setRows((list) => list.map((r, i) => (i === index ? { ...r, ...next } : r)));
+  const filled = rows.filter((r) => r.name.trim() || r.price);
+  const total = filled.reduce((sum, r) => sum + (Number(r.price) || 0), 0);
+  return (
+    <Shell
+      icon="coins"
+      title="مصاريف الوحدة"
+      summary={filled.length ? `${filled.length} بنود • الإجمالي ${formatPrice(total)}` : "مفيش مصاريف لسه"}
+      targets={targets}
+      picker={picker}
+      changes={() => {
+        const half = filled.find((r) => !r.name.trim() || !Number(r.price));
+        if (half) return half.name.trim() ? `اكتب سعر «${half.name.trim()}»` : "فيه سعر من غير اسم بند";
+        return { expenses: filled.map((r) => ({ name: r.name.trim(), price: Number(r.price) })) };
+      }}
+    >
+      <div className="fee-list">
+        <div className="fee-head" aria-hidden><span>البند</span><span>السعر</span><span /></div>
+        {rows.map((row, index) => (
+          <div key={index} className="fee-row">
+            <Input aria-label={`البند ${index + 1}`} maxLength={60} placeholder="مثلاً: كهربا، نضافة الخروج" value={row.name} onChange={(e) => set(index, { name: e.target.value })} />
+            <div className="fee-price"><Input aria-label={`سعر البند ${index + 1}`} type="number" min="1" inputMode="numeric" placeholder="0" value={row.price} onChange={(e) => set(index, { price: e.target.value })} /><span>ج.م</span></div>
+            <button type="button" className="fee-remove" aria-label={`شيل البند ${index + 1}`} onClick={() => setRows((list) => (list.length > 1 ? list.filter((_, i) => i !== index) : [{ name: "", price: "" }]))}>×</button>
+          </div>
+        ))}
+        {rows.length < 20 && <button type="button" className="fee-add" onClick={() => setRows((list) => [...list, { name: "", price: "" }])}>+ ضيف بند</button>}
+      </div>
+    </Shell>
+  );
+}
+
+// غير شامل في السعر: بنود بس، من غير أسعار
+function ExcludedForm({ source, targets, picker }: FormProps) {
+  const [rows, setRows] = useState(() => (source.excluded?.length ? source.excluded : [""]));
+  const filled = rows.map((r) => r.trim()).filter(Boolean);
+  return (
+    <Shell
+      icon="minus"
+      title="غير شامل في السعر"
+      summary={filled.length ? `${filled.length} بنود: ${filled.slice(0, 3).join("، ")}${filled.length > 3 ? "…" : ""}` : "مفيش بنود لسه"}
+      targets={targets}
+      picker={picker}
+      changes={() => ({ excluded: [...new Set(filled)] })}
+    >
+      <div className="fee-list">
+        {rows.map((row, index) => (
+          <div key={index} className="fee-row is-text">
+            <Input aria-label={`البند ${index + 1}`} maxLength={80} placeholder="مثلاً: الكهربا بالعداد، الغاز، الإنترنت" value={row}
+              onChange={(e) => setRows((list) => list.map((r, i) => (i === index ? e.target.value : r)))} />
+            <button type="button" className="fee-remove" aria-label={`شيل البند ${index + 1}`} onClick={() => setRows((list) => (list.length > 1 ? list.filter((_, i) => i !== index) : [""]))}>×</button>
+          </div>
+        ))}
+        {rows.length < 20 && <button type="button" className="fee-add" onClick={() => setRows((list) => [...list, ""])}>+ ضيف بند</button>}
+      </div>
+    </Shell>
+  );
+}
+
+const FORMS: Record<SectionKind, (props: FormProps) => ReactNode> = { rules: RulesForm, payment: PaymentForm, stay: StayForm, expenses: ExpensesForm, excluded: ExcludedForm };
 
 const SECTIONS: Record<SectionKind, { icon: keyof typeof ICONS; title: string; about: string }> = {
   rules: { icon: "calendar", title: "قواعد الحجز", about: "أقل وأقصى مدة، والحجز قبل الوصول، وأيام وصول ليها مدة خاصة" },
   payment: { icon: "card", title: "الحجز والدفع", about: "العربون، والتأمين، وطرق الدفع، وشروط الإلغاء" },
   stay: { icon: "list", title: "سياسات الإقامة", about: "مواعيد الدخول والخروج وقواعد البيت" },
+  expenses: { icon: "coins", title: "مصاريف الوحدة", about: "بنود بتتدفع زيادة على الإيجار، كل بند وسعره" },
+  excluded: { icon: "minus", title: "غير شامل في السعر", about: "حاجات مش داخلة في سعر الوحدة، تتكتب بنود بس" },
 };
 
 // قاعدة واحدة: القيم بتبدأ من أول وحدة مختارة، والحفظ بيتطبق على كل المختار
@@ -309,6 +374,8 @@ export function UnitSettings({ units, initial }: { units: Listing[]; initial: st
       <SettingsSection kind="rules" units={units} initial={initial} />
       <SettingsSection kind="payment" units={units} initial={initial} />
       <SettingsSection kind="stay" units={units} initial={initial} />
+      <SettingsSection kind="expenses" units={units} initial={initial} />
+      <SettingsSection kind="excluded" units={units} initial={initial} />
     </div>
   );
 }

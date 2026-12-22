@@ -8,6 +8,8 @@ import { useAuth } from "@/features/auth/context/auth-context";
 import { useBookings, useBookingStatus, useCommissionPaid } from "@/features/bookings/hooks/use-bookings";
 import { formatDate, formatPrice } from "@/lib/utils";
 import { BOOKING_LABELS, type Booking } from "@/features/bookings/types/booking.types";
+import { isSales } from "@/features/auth/domain/roles";
+import { ManualBookingDialog } from "@/features/bookings/components/manual-booking-dialog";
 
 const statusClass = { new: "status-pending", confirmed: "status-approved", cancelled: "status-rejected" };
 
@@ -16,8 +18,9 @@ export function BookingsPage() {
   const query = useBookings();
   const change = useBookingStatus();
   const payout = useCommissionPaid();
-  const sales = user?.role === "sales";
+  const sales = isSales(user?.role);
   const [tab, setTab] = useState<"calendar" | "list">(sales ? "list" : "calendar");
+  const [editingBooking, setEditingBooking] = useState<Booking | null>(null);
 
   const columns: Column<Booking>[] = [
     { header: "العميل", cell: (b) => b.name },
@@ -44,6 +47,7 @@ export function BookingsPage() {
       header: "إجراءات",
       cell: (b: Booking) => (
         <div className="flex gap-2">
+          <Button variant="outline" onClick={() => setEditingBooking(b)}>تعديل</Button>
           {b.status !== "confirmed" && <Button onClick={() => change.mutate({ id: b.id, status: "confirmed" })}>أكد</Button>}
           {b.status !== "cancelled" && <Button variant="outline" onClick={() => window.confirm(`تلغي حجز ${b.name}؟`) && change.mutate({ id: b.id, status: "cancelled" })}>الغي</Button>}
         </div>
@@ -64,6 +68,7 @@ export function BookingsPage() {
       </div>
       {change.error && <p role="alert" className="text-destructive">{change.error.message}</p>}
       {tab === "calendar" && !sales ? <BookingsCalendar /> : <QueryState query={query}>{(rows) => <DataTable columns={columns} rows={rows} />}</QueryState>}
+      <ManualBookingDialog listings={[]} draft={null} booking={editingBooking} onClose={() => setEditingBooking(null)} />
     </>
   );
 }

@@ -8,12 +8,19 @@ const image = z
   .trim()
   .refine((v) => /^https?:\/\//.test(v) || /^\/(art|photos|images)\/[\w.-]+$/.test(v) || /^\/api\/uploads\/[\w-]+$/.test(v), "ارفع صورة النشاط");
 const yesNo = z.enum(["yes", "no"]);
+const place = z.string().trim().max(60).optional();
 
 export const activitySchema = z.object({
   title: z.string().trim().min(5, "العنوان قصير").max(120),
   description: z.string().trim().min(10, "الوصف قصير").max(1500),
   category: z.enum(ACTIVITY_CATEGORIES),
-  location: z.string().trim().min(2, "اكتب المكان").max(80),
+  location: z.string().trim().min(2, "اكتب اسم المكان واختاره من القايمة").max(80),
+  // مسار المكان: المحافظة ← المدينة ← المنطقة ← القرية ← المرحلة (بيتملى من قايمة الأماكن)
+  governorate: place,
+  city: place,
+  zone: place,
+  village: place,
+  phase: place,
   price: z.number({ error: "اكتب السعر" }).positive("السعر لازم يكون أكبر من صفر").max(10_000_000),
   priceUnit: z.enum(PRICE_UNITS),
   durationMinutes: z.number({ error: "اكتب المدة بالدقايق" }).int().min(5, "أقل مدة 5 دقايق").max(600),
@@ -45,6 +52,11 @@ const amount = z.preprocess((v) => Number(first(v)) || undefined, z.number().pos
 export const activityFiltersSchema = z.object({
   category: z.preprocess(first, z.enum(ACTIVITY_CATEGORIES).optional()).catch(undefined),
   location: z.preprocess(toArray, z.array(z.string().max(60))),
+  governorate: z.preprocess(toArray, z.array(z.string().max(60))),
+  city: z.preprocess(toArray, z.array(z.string().max(60))),
+  zone: z.preprocess(toArray, z.array(z.string().max(60))),
+  village: z.preprocess(toArray, z.array(z.string().max(60))),
+  phase: z.preprocess(toArray, z.array(z.string().max(60))),
   minPrice: amount,
   maxPrice: amount,
   unit: only(PRICE_UNITS),

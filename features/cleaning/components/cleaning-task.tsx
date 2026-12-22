@@ -6,25 +6,15 @@ import { formatNumber } from "@/lib/number-format";
 import { splitLines } from "@/lib/text";
 import { formatDate, formatDateTime, formatPrice } from "@/lib/utils";
 import { useCleaningMutations } from "../hooks/use-cleaning";
+import { cleaningService } from "../services/cleaning.service";
 import { cleaningReportSchema } from "../schemas/cleaning.schema";
 import type { CleaningItem } from "../types/cleaning.types";
-
-// البنود اللي اتعلّم عليها بتتحفظ على الموبايل، فلو الصفحة اتقفلت في النص ما تضيعش
-const progressKey = (item: CleaningItem) => `sakan:cleaning:${item.listingId}:${item.requestedAt ?? item.lastCleanedAt ?? "first"}`;
-const readProgress = (key: string) => {
-  try {
-    const value: unknown = JSON.parse(window.localStorage.getItem(key) ?? "[]");
-    return Array.isArray(value) ? value.filter((v): v is string => typeof v === "string") : [];
-  } catch {
-    return [];
-  }
-};
 
 // مهمة تنظيف وحدة عند المنظف: يعلّم على كل بند، ويكتب ملاحظاته ويرفع صور، وبعدها «تم التنظيف»
 export function CleaningTask({ item }: { item: CleaningItem }) {
   const { done, returnInsurance } = useCleaningMutations();
-  const key = progressKey(item);
-  const [checked, setChecked] = useState<string[]>([]);
+  // البنود اللي اتعلّم عليها بتتحفظ على السيرفر أول بأول، فالأدمن بيشوف التقدم ولو الصفحة اتقفلت ما تضيعش
+  const [checked, setChecked] = useState<string[]>(item.checked);
   const [notes, setNotes] = useState("");
   const [photos, setPhotos] = useState("");
   const [message, setMessage] = useState("");
@@ -32,13 +22,14 @@ export function CleaningTask({ item }: { item: CleaningItem }) {
   const count = rules.filter((rule) => checked.includes(rule)).length;
   const complete = count === rules.length;
 
-  useEffect(() => setChecked(readProgress(key)), [key]);
+  const serverKey = `${item.requestedAt ?? ""}|${item.checked.join("|")}`;
+  useEffect(() => setChecked(item.checked), [serverKey]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const toggle = (rule: string, on: boolean) => {
     const next = on ? [...checked, rule] : checked.filter((value) => value !== rule);
     setChecked(next);
     setMessage("");
-    try { window.localStorage.setItem(key, JSON.stringify(next)); } catch { /* التخزين مقفول */ }
+    cleaningService.progress(item.listingId, next).catch((error: Error) => setMessage(`ما اتحفظش: ${error.message}`));
   };
 
   const finish = async () => {
@@ -47,7 +38,6 @@ export function CleaningTask({ item }: { item: CleaningItem }) {
     if (!report.success) return setMessage(report.error.issues[0].message);
     try {
       await done.mutateAsync({ id: item.listingId, report: report.data });
-      try { window.localStorage.removeItem(key); } catch { /* التخزين مقفول */ }
       setChecked([]);
       setNotes("");
       setPhotos("");
@@ -79,6 +69,7 @@ export function CleaningTask({ item }: { item: CleaningItem }) {
           : item.lastCleanedAt ? <span className="status status-approved">آخر تنظيف {formatDateTime(item.lastCleanedAt)}</span> : <span className="status status-pending">لسه ما اتنضفتش</span>}
       </header>
 
+      {item.requestNotes && <p className="report-notes">ملاحظة من الإدارة: {item.requestNotes}</p>}
       <div className="clean-progress" aria-hidden><span style={{ width: `${rules.length ? (count / rules.length) * 100 : 100}%` }} /></div>
       <fieldset className="clean-checklist">
         <legend>بنود التنظيف ({formatNumber(count)} من {formatNumber(rules.length)}){item.customTasks ? <small> • اختارها الأدمن للأمر ده</small> : item.defaultRules && <small> • من لوائح التنظيف العامة</small>}</legend>

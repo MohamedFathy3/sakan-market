@@ -39,8 +39,8 @@ export function ListingRow({ listing, stay, shifted = false, referrer, eager = f
       <div className="listing-row-body">
         <Link href={href} className="property-details-link"><h3>{listing.title}</h3></Link>
         <ul>
-          <li><Icon name="bed" /> {formatNumber(listing.rooms)} غرف</li>
-          <li><Icon name="bath" /> {formatNumber(listing.bathrooms)} حمام</li>
+          {listing.rooms > 0 && <li><Icon name="bed" /> {formatNumber(listing.rooms)} غرف</li>}
+          {listing.bathrooms > 0 && <li><Icon name="bath" /> {formatNumber(listing.bathrooms)} حمام</li>}
           <li><Icon name="area" /> {formatNumber(listing.area)} م²</li>
           {amenity && <li>{amenity}</li>}
         </ul>

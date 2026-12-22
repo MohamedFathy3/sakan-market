@@ -3,5 +3,10 @@ import type { Role } from "@/features/auth/types/auth.types";
 // كل حاجة بتتحدد بالـ role بس
 export const SELLERS: Role[] = ["admin", "company", "owner"]; // بينشروا وحدات
 export const USER_MANAGERS: Role[] = ["admin", "company"];
+// السوبر سيلز بيعمل شغل السيلز وشغل المنظف مع بعض
+export const SALES_ROLES: Role[] = ["sales", "super_sales"];
+export const CLEANER_ROLES: Role[] = ["cleaner", "super_sales"];
+export const isSales = (role: Role | undefined) => !!role && SALES_ROLES.includes(role);
+export const isCleaner = (role: Role | undefined) => !!role && CLEANER_ROLES.includes(role);
 
 export const hasRole = (role: Role | undefined, roles: Role[]) => !!role && roles.includes(role);

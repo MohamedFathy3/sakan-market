@@ -16,6 +16,7 @@ export const seedUsers: { id: string; name: string; email: string; phone: string
   { id: "u3", name: "مالك تجريبي", email: "owner@demo.test", phone: "01000000003", role: "owner", points: 400 },
   { id: "u4", name: "سيلز تجريبي", email: "sales@demo.test", phone: "01000000004", role: "sales", companyId: "u2" },
   { id: "u5", name: "منظف تجريبي", email: "cleaner@demo.test", phone: "01000000005", role: "cleaner" },
+  { id: "u6", name: "سوبر سيلز تجريبي", email: "super@demo.test", phone: "01000000006", role: "super_sales" },
 ];
 
 const base = { status: "approved" as const, createdAt: "2026-12-01T10:00:00Z" };
@@ -70,10 +71,10 @@ const act = { status: "approved" as const, active: true, createdAt: "2026-12-05T
 export const seedActivities: Activity[] = [
   { ...act, id: "a1", ownerId: "u2", ownerName: "شركة تجريبية", verified: true, featured: true, category: "banana", title: "بنانا بوت وكريزي إيت في مارينا", location: "مارينا 5", price: 400, priceUnit: "person", durationMinutes: 20, maxPeople: 8, captain: "yes", lifeJackets: "yes", contactPhone: "01000000002", imageUrl: "/art/banana.svg", description: "رحلة بنانا بوت مع كابتن، السترات متوفرة، وإحاطة سلامة قبل الرحلة." },
   { ...act, id: "a2", ownerId: "u2", ownerName: "شركة تجريبية", verified: true, category: "jetski", title: "جت سكي سريع للإيجار", location: "مارينا 5", price: 950, priceUnit: "ride", durationMinutes: 30, maxPeople: 2, captain: "no", lifeJackets: "yes", contactPhone: "01000000002", imageUrl: "/art/jetski.svg", description: "جت سكي حديث لفردين، مع شرح قبل الركوب وسترات نجاة." },
-  { ...act, id: "a3", ownerId: "u3", ownerName: "مالك تجريبي", verified: false, category: "jetski", title: "جولة جت سكي على الشاطئ", location: "مرسى مارينا", price: 1800, priceUnit: "ride", durationMinutes: 30, maxPeople: 2, captain: "yes", lifeJackets: "yes", contactPhone: "01000000003", imageUrl: "/art/jetski.svg", description: "جولة بصحبة مرشد على طول الشاطئ بمعدات سلامة كاملة." },
-  { ...act, id: "a4", ownerId: "u3", ownerName: "مالك تجريبي", verified: true, category: "tube", title: "سوفا تيوب للعائلات والأطفال", location: "مارينا 2", price: 350, priceUnit: "person", durationMinutes: 20, maxPeople: 10, captain: "yes", lifeJackets: "yes", contactPhone: "01000000003", imageUrl: "/art/banana.svg", description: "تيوب مناسب للعائلات والأطفال مع سترات نجاة لكل الأعمار." },
+  { ...act, id: "a3", ownerId: "u3", ownerName: "مالك تجريبي", verified: false, category: "jetski", title: "جولة جت سكي على الشاطئ", location: "مارينا", price: 1800, priceUnit: "ride", durationMinutes: 30, maxPeople: 2, captain: "yes", lifeJackets: "yes", contactPhone: "01000000003", imageUrl: "/art/jetski.svg", description: "جولة بصحبة مرشد على طول الشاطئ بمعدات سلامة كاملة." },
+  { ...act, id: "a4", ownerId: "u3", ownerName: "مالك تجريبي", verified: true, category: "tube", title: "سوفا تيوب للعائلات والأطفال", location: "مارينا 4", price: 350, priceUnit: "person", durationMinutes: 20, maxPeople: 10, captain: "yes", lifeJackets: "yes", contactPhone: "01000000003", imageUrl: "/art/banana.svg", description: "تيوب مناسب للعائلات والأطفال مع سترات نجاة لكل الأعمار." },
   { ...act, id: "a5", ownerId: "u2", ownerName: "شركة تجريبية", verified: true, category: "flyboard", title: "جت سكي مزدوج وفلاي بورد", location: "هاسيندا باي", price: 2000, priceUnit: "hour", durationMinutes: 60, maxPeople: 4, captain: "yes", lifeJackets: "yes", contactPhone: "01000000002", imageUrl: "/art/jetski.svg", description: "ساعة كاملة بجهازين وكابتن، مناسبة للمجموعات الصغيرة." },
-  { ...act, id: "a6", ownerId: "u3", ownerName: "مالك تجريبي", verified: false, category: "speedboat", title: "سبيد بوت مع بنانا بوت", location: "مارينا 1", price: 600, priceUnit: "person", durationMinutes: 30, maxPeople: 8, captain: "yes", lifeJackets: "yes", contactPhone: "01000000003", imageUrl: "/art/boat.svg", description: "باقة سبيد بوت وبنانا بوت مع طاقم معتمد واستقبال على الشاطئ." },
+  { ...act, id: "a6", ownerId: "u3", ownerName: "مالك تجريبي", verified: false, category: "speedboat", title: "سبيد بوت مع بنانا بوت", location: "هاسيندا باي", price: 600, priceUnit: "person", durationMinutes: 30, maxPeople: 8, captain: "yes", lifeJackets: "yes", contactPhone: "01000000003", imageUrl: "/art/boat.svg", description: "باقة سبيد بوت وبنانا بوت مع طاقم معتمد واستقبال على الشاطئ." },
 ];
 
 const at = "2026-01-01T00:00:00.000Z";

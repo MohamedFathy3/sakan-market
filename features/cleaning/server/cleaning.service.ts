@@ -8,8 +8,9 @@ import type { Booking } from "@/features/bookings/types/booking.types";
 import { addDays, today } from "@/lib/date";
 import type { UnitOption } from "@/features/unit-options/types/unit-option.types";
 import type { CleaningItem, CleaningReportDto } from "../types/cleaning.types";
+import { isCleaner } from "@/features/auth/domain/roles";
 
-export interface CleaningLog { id: string; listingId: string; cleanerId: string; at: string; notes?: string; photos?: string[]; checkedRules: string[] }
+export interface CleaningLog { id: string; listingId: string; cleanerId: string; at: string; requestedAt?: string; requestNotes?: string; notes?: string; photos?: string[]; checkedRules: string[]; tasks?: string[] }
 
 // تنظيف الوحدات: الأدمن بيعيّن ويأمر، والمنظف بيأكد
 export class CleaningService {
@@ -54,18 +55,30 @@ export class CleaningService {
 
   assign(user: User, id: string, cleanerId: string | null) {
     const listing = this.rentListing(id);
-    if (cleanerId && this.users.findById(cleanerId)?.role !== "cleaner") throw HttpError.notFound("المنظف مش موجود");
+    if (cleanerId && !isCleaner(this.users.findById(cleanerId)?.role)) throw HttpError.notFound("المنظف مش موجود");
     listing.cleanerId = cleanerId ?? undefined;
     return this.itemFor(user, id);
   }
 
-  request(user: User, id: string, requested: boolean, tasks?: string[]) {
+  request(user: User, id: string, requested: boolean, tasks?: string[], notes?: string) {
     const listing = this.rentListing(id);
     if (requested && !listing.cleanerId) throw HttpError.conflict("حدد المنظف المسؤول الأول");
     listing.cleaningRequestedAt = requested ? new Date().toISOString() : undefined;
     const chosen = [...new Set((tasks ?? []).map((t) => t.trim()).filter(Boolean))];
     listing.cleaningTasks = requested && chosen.length ? chosen : undefined;
+    listing.cleaningNotes = requested ? notes?.trim() || undefined : undefined;
+    listing.cleaningChecked = undefined;
     return this.itemFor(user, id);
+  }
+
+  // المنظف بيعلّم على البنود وهو شغال، والأدمن بيشوف التقدم أول بأول
+  progress(cleaner: User, id: string, checked: string[]) {
+    const listing = this.listings().find((l) => l.id === id);
+    if (!listing) throw HttpError.notFound("الوحدة مش موجودة");
+    if (listing.cleanerId !== cleaner.id) throw HttpError.forbidden("الوحدة دي مش مسؤول عنها");
+    const rules = this.currentRules(listing);
+    listing.cleaningChecked = rules.filter((rule) => checked.includes(rule));
+    return this.itemFor(cleaner, id);
   }
 
   confirmDone(cleaner: User, id: string, report: CleaningReportDto) {
@@ -79,10 +92,14 @@ export class CleaningService {
     if (report.checkedRules.some((rule) => !cleaningRules.includes(rule))) {
       throw HttpError.invalid("في بند تنظيف غير موجود في قائمة الوحدة");
     }
+    const requestedAt = listing.cleaningRequestedAt;
+    const requestNotes = listing.cleaningNotes;
     listing.cleaningRequestedAt = undefined;
     listing.cleaningTasks = undefined;
+    listing.cleaningNotes = undefined;
+    listing.cleaningChecked = undefined;
     this.logs().push({
-      id: randomUUID(), listingId: id, cleanerId: cleaner.id, at: new Date().toISOString(),
+      id: randomUUID(), listingId: id, cleanerId: cleaner.id, at: new Date().toISOString(), requestedAt, requestNotes, tasks: cleaningRules,
       notes: report.notes || undefined, photos: report.photos, checkedRules: report.checkedRules,
     });
     return this.itemFor(cleaner, id);
@@ -112,14 +129,20 @@ export class CleaningService {
   }
 
   private toItem(l: Listing): CleaningItem {
-    const last = this.logs().filter((c) => c.listingId === l.id).sort((a, b) => b.at.localeCompare(a.at))[0];
+    const history = this.logs().filter((c) => c.listingId === l.id).sort((a, b) => b.at.localeCompare(a.at));
+    const last = history[0];
+    const rules = this.currentRules(l);
     const due = this.dueInsurance(l.id);
     return {
       id: l.id, listingId: l.id, title: l.title, city: l.city,
-      rooms: l.rooms, bathrooms: l.bathrooms, garages: l.garages, area: l.area, cleaningRules: this.currentRules(l), defaultRules: true, customTasks: !!(l.cleaningRequestedAt && l.cleaningTasks?.length), departure: this.departure(l.id),
+      rooms: l.rooms, bathrooms: l.bathrooms, garages: l.garages, area: l.area, cleaningRules: rules, checked: rules.filter((rule) => l.cleaningChecked?.includes(rule)), defaultRules: true, customTasks: !!(l.cleaningRequestedAt && l.cleaningTasks?.length), departure: this.departure(l.id),
       lastReport: last && { notes: last.notes, photos: last.photos ?? [], checkedRules: last.checkedRules ?? [] },
+      reports: history.slice(0, 10).map((c) => ({
+        id: c.id, at: c.at, requestedAt: c.requestedAt, requestNotes: c.requestNotes, cleanerName: this.users.findById(c.cleanerId)?.name ?? "",
+        tasks: c.tasks ?? c.checkedRules ?? [], checkedRules: c.checkedRules ?? [], notes: c.notes, photos: c.photos ?? [],
+      })),
       insuranceDue: due && { bookingId: due.id, guest: due.name, amount: due.insurance ?? 0, checkOut: due.checkOut },
-      requestedAt: l.cleaningRequestedAt, cleanerId: l.cleanerId, cleanerName: this.users.findById(l.cleanerId ?? "")?.name,
+      requestedAt: l.cleaningRequestedAt, requestNotes: l.cleaningNotes, cleanerId: l.cleanerId, cleanerName: this.users.findById(l.cleanerId ?? "")?.name,
       lastCleanedAt: last?.at, lastCleanedBy: last && this.users.findById(last.cleanerId)?.name,
     };
   }

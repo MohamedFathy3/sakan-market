@@ -1,6 +1,6 @@
 
 export type BookingStatus = "new" | "confirmed" | "cancelled";
-export type { CreateBookingDto, ManualBookingDto } from "../schemas/booking.schema";
+export type { BookingEditDto, BookingUpdateDto, CreateBookingDto, ManualBookingDto } from "../schemas/booking.schema";
 
 export interface Booking {
   id: string;

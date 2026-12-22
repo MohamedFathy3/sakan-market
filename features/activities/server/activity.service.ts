@@ -4,7 +4,8 @@ import type { User } from "@/features/auth/types/auth.types";
 import type { Repository } from "@/lib/server/crud/repository";
 import { HttpError } from "@/lib/server/errors";
 import type { ApiResponse } from "@/types/api";
-import { ActivityFilter } from "../domain/activity-filter";
+import type { LocationOption } from "@/features/locations/types/location.types";
+import { ActivityFilter, type PlacePath } from "../domain/activity-filter";
 import type { Activity, ActivityAction, ActivityFilters, CreateActivityDto } from "../types/activity.types";
 
 const isAdmin = (user: User) => user.role === "admin";
@@ -14,10 +15,31 @@ export class ActivityService {
   constructor(
     private readonly activities: Repository<Activity>,
     private readonly remoteUrl?: string,
+    private readonly locations: () => LocationOption[] = () => [],
   ) {}
 
   async listPublic(filters: Partial<ActivityFilters> = {}) {
-    return new ActivityFilter(filters).apply((await this.source()).filter(ActivityFilter.isPublic));
+    return new ActivityFilter(filters, this.placePath).apply((await this.source()).filter(ActivityFilter.isPublic).map((a) => this.withPlace(a)));
+  }
+
+  // مسار أي مكان بالاسم والمستوى: المحافظة والمدينة اللي هو جواهم
+  placePath: PlacePath = (level, name) => {
+    const all = this.locations().filter((l) => l.active);
+    const hit = all.find((l) => l.level === level && l.name === name);
+    const path: ReturnType<PlacePath> = {};
+    for (let at = hit; at && !path[at.level]; at = all.find((l) => l.id === at!.parentId)) path[at.level] = at.name;
+    return path;
+  };
+
+  // الأنشطة القديمة متسجل ليها اسم مكان بس: المسار بيتجاب من شجرة الأماكن
+  private withPlace(a: Activity): Activity {
+    if (a.governorate) return a;
+    const all = this.locations().filter((l) => l.active);
+    const hit = all.find((l) => l.name.trim() === a.location.trim());
+    if (!hit) return a;
+    const path: Partial<Record<LocationOption["level"], string>> = {};
+    for (let at: LocationOption | undefined = hit; at && !path[at.level]; at = all.find((l) => l.id === at!.parentId)) path[at.level] = at.name;
+    return { ...a, ...path };
   }
 
   async listMine(user: User) {
@@ -42,7 +64,7 @@ export class ActivityService {
     await this.owned(user, id);
     // أي تعديل من غير الأدمن يتراجع تاني
     const review = isAdmin(user) ? {} : { status: "pending" as const, verified: false };
-    return this.activities.update(id, { maxPeople: undefined, ...dto, ...review });
+    return this.activities.update(id, { maxPeople: undefined, governorate: undefined, city: undefined, zone: undefined, village: undefined, phase: undefined, ...dto, ...review });
   }
 
   async act(user: User, id: string, action: ActivityAction) {

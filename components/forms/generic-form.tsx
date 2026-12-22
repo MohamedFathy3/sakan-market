@@ -11,7 +11,7 @@ import { PhotoPicker } from "./photo-picker";
 export interface FieldConfig<T> {
   name: Path<T & FieldValues>;
   label: string;
-  type?: "text" | "email" | "password" | "number" | "textarea" | "select" | "checkboxes" | "tel" | "date" | "photos" | "photo" | "lookup";
+  type?: "text" | "email" | "password" | "number" | "textarea" | "select" | "checkboxes" | "tel" | "date" | "photos" | "photo" | "lookup" | "checkbox";
   // lookup: بحث بيملا الحقول دي كلها من اختيار واحد
   lookup?: { fills: Path<T & FieldValues>[]; choices: LookupChoice[]; summary: (values: T) => string; placeholder?: string; empty?: string };
   options?: { value: string; label: string }[] | ((values: T) => { value: string; label: string }[]);
@@ -19,7 +19,8 @@ export interface FieldConfig<T> {
   clearOnChange?: Path<T>[];
   wide?: boolean; // ياخد الصف كله في الفورم أبو عمودين
   section?: string; // الحقول المتتالية بنفس الاسم بتتجمع في كارت واحد
-  showWhen?: { field: string; equals: string }; // بيظهر بس لما حقل تاني يبقى بالقيمة دي
+  // بيظهر بس لما حقل تاني يبقى بالقيمة دي (ولو أكتر من شرط لازم كلهم)
+  showWhen?: { field: string; equals: string } | { field: string; equals: string }[];
 }
 
 function PhotosField<T extends FieldValues>({ name, control, single }: { name: Path<T>; control: Control<T>; single?: boolean }) {
@@ -90,7 +91,7 @@ export function GenericForm<T extends FieldValues>({ schema, fields, defaultValu
     }
   });
 
-  const visible = fields.filter((f) => !f.showWhen || String(watch(f.showWhen.field as Path<T>) ?? "") === f.showWhen.equals);
+  const visible = fields.filter((f) => !f.showWhen || [f.showWhen].flat().every((w) => String(watch(w.field as Path<T>) ?? "") === w.equals));
   const gridClass = columns === 2 ? "grid gap-4 sm:grid-cols-2" : "grid gap-4";
 
   const renderField = ({ name, label, type = "text", options, disabled, clearOnChange, wide, lookup }: FieldConfig<T>) => {
@@ -120,6 +121,16 @@ export function GenericForm<T extends FieldValues>({ schema, fields, defaultValu
         <div key={name} className={`grid content-start gap-1 ${wide ? "col-span-full" : ""}`}>
           <span id={labelId} className="text-sm font-semibold">{label}</span>
           <CheckboxesField name={name} control={control} options={choices} labelId={labelId} />
+          {errors[name] && <p className="text-sm text-destructive">{String(errors[name]?.message)}</p>}
+        </div>
+      );
+    }
+
+    // خانة اختيار واحدة: «مجانية» مثلاً
+    if (type === "checkbox") {
+      return (
+        <div key={name} className={`grid content-start gap-1 ${wide ? "col-span-full" : ""}`}>
+          <label className="form-check"><input type="checkbox" id={name} {...register(name)} />{label}</label>
           {errors[name] && <p className="text-sm text-destructive">{String(errors[name]?.message)}</p>}
         </div>
       );

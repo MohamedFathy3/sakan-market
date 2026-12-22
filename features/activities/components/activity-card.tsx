@@ -29,7 +29,7 @@ export function ActivityCard({ activity: a }: { activity: Activity }) {
         <div>
           <small className="activity-cat">{CATEGORY_LABELS[a.category]}</small>
           <h2><Link href={detailsHref}>{a.title}</Link></h2>
-          <p className="activity-place"><Icon name="pin" /> {a.location}</p>
+          <p className="activity-place"><Icon name="pin" /> {a.location}{a.city && a.city !== a.location ? `، ${a.city}` : ""}</p>
           <p className="activity-facts">{facts.join(" • ")}</p>
         </div>
         <div className="activity-side">

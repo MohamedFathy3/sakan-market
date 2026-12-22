@@ -1,6 +1,7 @@
 import "server-only";
 import type { User } from "@/features/auth/types/auth.types";
 import type { Booking } from "../types/booking.types";
+import { isSales } from "@/features/auth/domain/roles";
 
 const maskPhone = (phone: string) => `${phone.slice(0, 3)}*****${phone.slice(-3)}`;
 
@@ -12,7 +13,7 @@ export class BookingAccess {
     const all = this.bookings();
     if (user.role === "admin") return all;
     // السيلز بيشوف الحجوزات اللي جت من لينكه من غير رقم العميل
-    if (user.role === "sales") return all.filter((b) => b.referrerId === user.id).map((b) => ({ ...b, phone: maskPhone(b.phone) }));
+    if (isSales(user.role)) return all.filter((b) => b.referrerId === user.id).map((b) => ({ ...b, phone: maskPhone(b.phone) }));
     return all.filter((b) => b.ownerId === user.id);
   }
 }

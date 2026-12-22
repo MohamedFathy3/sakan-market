@@ -10,6 +10,7 @@ export function useUserMutations() {
   const onSuccess = () => client.invalidateQueries({ queryKey: queryKeys.users });
   return {
     create: useMutation({ mutationFn: userService.create, onSuccess }),
+    reviewIdentity: useMutation({ mutationFn: ({ id, status, note }: { id: string; status: "verified" | "rejected"; note?: string }) => userService.reviewIdentity(id, status, note), onSuccess }),
     setDiscount: useMutation({ mutationFn: ({ id, discount }: { id: string; discount: number }) => userService.setDiscount(id, discount), onSuccess }),
   };
 }

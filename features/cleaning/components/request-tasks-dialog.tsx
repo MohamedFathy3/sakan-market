@@ -11,7 +11,7 @@ export function RequestTasksDialog({ units, busy, onClose, onConfirm }: {
   units: CleaningItem[]; // فاضية = النافذة مقفولة
   busy?: boolean;
   onClose: () => void;
-  onConfirm: (tasks: string[]) => void;
+  onConfirm: (tasks: string[], notes: string) => void;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const { query } = useUnitOptions();
@@ -22,6 +22,7 @@ export function RequestTasksDialog({ units, busy, onClose, onConfirm }: {
   const all = [...new Set([...library, ...own, ...extra])].filter(Boolean);
   const [chosen, setChosen] = useState<string[]>([]);
   const [custom, setCustom] = useState("");
+  const [notes, setNotes] = useState("");
   const open = units.length > 0;
   const key = units.map((u) => u.listingId).join();
 
@@ -30,6 +31,7 @@ export function RequestTasksDialog({ units, busy, onClose, onConfirm }: {
     if (!open) return dialog.current?.close();
     setExtra([]);
     setCustom("");
+    setNotes("");
     setChosen(units.length === 1 ? units[0].cleaningRules : [...new Set([...library, ...own])]);
     if (!dialog.current?.open) dialog.current?.showModal();
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -70,7 +72,10 @@ export function RequestTasksDialog({ units, busy, onClose, onConfirm }: {
             onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); addCustom(); } }} />
           <Button type="button" variant="outline" onClick={addCustom}>ضيف</Button>
         </div>
-        <Button type="button" className="w-full" disabled={!ordered.length || busy} onClick={() => onConfirm(ordered)}>
+        <label className="field">ملاحظات للمنظف <span className="text-muted">(اختياري)</span>
+          <textarea className="photo-notes" rows={3} maxLength={500} value={notes} onChange={(event) => setNotes(event.target.value)} placeholder="اكتب أي تفاصيل مهمة للمنظف..." />
+        </label>
+        <Button type="button" className="w-full" disabled={!ordered.length || busy} onClick={() => onConfirm(ordered, notes)}>
           ابعت أمر التنظيف ({formatNumber(ordered.length)} بنود)
         </Button>
       </div>

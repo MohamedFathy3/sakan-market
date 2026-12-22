@@ -10,6 +10,7 @@ import { useMyListings } from "@/features/listings/hooks/use-listings";
 import { UnitFilters, useUnitFilters } from "@/features/sales/components/unit-filters";
 import { usePicks } from "@/features/sales/hooks/use-picks";
 import { formatPrice } from "@/lib/utils";
+import { SALES_ROLES } from "@/features/auth/domain/roles";
 
 export function LinksPage() {
   const { user } = useAuth();
@@ -26,7 +27,7 @@ export function LinksPage() {
   };
 
   return (
-    <RoleOnly roles={["sales"]}>
+    <RoleOnly roles={SALES_ROLES}>
       <h1 className="text-2xl font-bold">الوحدات ولينكات التسويق</h1>
       <p className="text-muted">ابعت لينكك للعميل، وأي حجز ييجي منه هيتسجل باسمك.</p>
       <section className="panel grid gap-2">

@@ -15,6 +15,7 @@ import { useUsers } from "@/features/users/hooks/use-users";
 import { ROLE_LABELS, type User } from "@/features/auth/types/auth.types";
 import { BOOKING_LABELS } from "@/features/bookings/types/booking.types";
 import { STATUS_LABELS, type Listing } from "@/features/listings/types/listing.types";
+import { isSales } from "@/features/auth/domain/roles";
 
 const statusColors = { approved: "#1f9d6b", pending: "var(--accent)", rejected: "#d64545", confirmed: "#1f9d6b", new: "var(--accent)", cancelled: "#d64545" };
 const formatNumber = (n: number) => new Intl.NumberFormat("ar-EG").format(n);
@@ -54,7 +55,7 @@ export function DashboardPage() {
   const listings = useMyListings();
   const bookings = useBookings();
   const users = useUsers(user?.role === "admin" || user?.role === "company");
-  const visits = useVisitStats(user?.role === "sales");
+  const visits = useVisitStats(isSales(user?.role));
   if (!user) return null;
 
   return (

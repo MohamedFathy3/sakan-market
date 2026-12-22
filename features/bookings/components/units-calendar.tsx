@@ -36,6 +36,7 @@ export function UnitsCalendar({ listings, bookings }: { listings: Listing[]; boo
   const [special, setSpecial] = useState<string | null>(null);
   const [draft, setDraft] = useState<BookingDraft | null>(null);
   const [selected, setSelected] = useState<Booking | null>(null);
+  const [editingBooking, setEditingBooking] = useState<Booking | null>(null);
   const [message, setMessage] = useState("");
 
   const length = VIEWS[view].days;
@@ -236,6 +237,7 @@ export function UnitsCalendar({ listings, bookings }: { listings: Listing[]; boo
             </dl>
             {statusChange.error && <p role="alert" className="text-sm text-destructive">{statusChange.error.message}</p>}
             <div className="cal-actions">
+              <Button type="button" variant="outline" onClick={() => { setEditingBooking(selected); setSelected(null); }}>تعديل الحجز</Button>
               {selected.status !== "confirmed" && <Button type="button" disabled={statusChange.isPending} onClick={() => statusChange.mutate({ id: selected.id, status: "confirmed" }, { onSuccess: () => setSelected(null) })}>أكد الحجز</Button>}
               <Button type="button" variant="outline" disabled={statusChange.isPending} onClick={() => window.confirm(`تلغي حجز ${selected.name}؟`) && statusChange.mutate({ id: selected.id, status: "cancelled" }, { onSuccess: () => setSelected(null) })}>الغي الحجز</Button>
             </div>
@@ -244,7 +246,12 @@ export function UnitsCalendar({ listings, bookings }: { listings: Listing[]; boo
         </div>
       )}
 
-      <ManualBookingDialog listings={listings} draft={draft} onClose={() => setDraft(null)} />
+      <ManualBookingDialog
+        listings={listings}
+        draft={draft}
+        booking={editingBooking}
+        onClose={() => { setDraft(null); setEditingBooking(null); }}
+      />
     </div>
   );
 }

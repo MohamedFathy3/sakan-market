@@ -37,12 +37,13 @@ export function PropertyCard({
   imageLoading?: "eager" | "lazy";
 }) {
   const href = `/listings/${listing.id}${query}`;
-  const specs = [
-    { icon: "bed", text: `${formatNumber(listing.rooms)} غرف` },
-    { icon: "bath", text: `${formatNumber(listing.bathrooms)} حمام` },
-    { icon: "area", text: `${formatNumber(listing.area)} م²` },
-    { icon: "car", text: `${formatNumber(listing.garages)} جراج` },
-  ] as const;
+  // المحل أو المكتب ممكن يبقى من غير غرف أو حمام، فاللي بصفر ما بيظهرش
+  const specs = ([
+    { icon: "bed", text: `${formatNumber(listing.rooms)} غرف`, show: listing.rooms > 0 },
+    { icon: "bath", text: `${formatNumber(listing.bathrooms)} حمام`, show: listing.bathrooms > 0 },
+    { icon: "area", text: `${formatNumber(listing.area)} م²`, show: true },
+    { icon: "car", text: `${formatNumber(listing.garages)} جراج`, show: true },
+  ] as const).filter((spec) => spec.show);
 
   return (
     <article className="property-card">

@@ -5,6 +5,7 @@ import type { ListingAccess } from "@/features/listings/server/listing-access";
 import type { Listing } from "@/features/listings/types/listing.types";
 import { HttpError } from "@/lib/server/errors";
 import type { VisitDto, VisitStats } from "../types/sales.types";
+import { isSales } from "@/features/auth/domain/roles";
 
 export interface VisitRecord { salesId: string; listingId?: string }
 
@@ -23,10 +24,10 @@ export class SalesService {
   async publicProfile(id: string, publicListings: () => Promise<Listing[]>) {
     const person = this.users.findById(id);
     if (!person) return null;
-    const mine = (l: Listing) => (person.role === "sales" ? !!person.picks?.includes(l.id) : l.ownerId === person.id);
-    if (!["sales", "owner", "company"].includes(person.role)) return null;
+    const mine = (l: Listing) => (isSales(person.role) ? !!person.picks?.includes(l.id) : l.ownerId === person.id);
+    if (!isSales(person.role) && !["owner", "company"].includes(person.role)) return null;
     const listings = (await publicListings()).filter(mine);
-    return { id: person.id, name: person.name, owner: person.role !== "sales", listings };
+    return { id: person.id, name: person.name, owner: !isSales(person.role), listings };
   }
 
   stats(sales: User): VisitStats {
@@ -40,7 +41,7 @@ export class SalesService {
   // المفتاح بيمنع تكرار نفس الزائر في اليوم
   track({ ref, listingId, visitor }: VisitDto) {
     const sales = this.users.findById(ref);
-    if (sales?.role !== "sales" || this.visits.size >= MAX_VISITS) return;
+    if (!sales || !isSales(sales.role) || this.visits.size >= MAX_VISITS) return;
     const day = new Date().toISOString().slice(0, 10);
     this.visits.set([sales.id, listingId, visitor, day].join("|"), { salesId: sales.id, listingId });
   }

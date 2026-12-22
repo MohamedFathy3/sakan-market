@@ -16,6 +16,7 @@ import type { BookingUpdateDto, CreateBookingDto, ManualBookingDto } from "../sc
 import type { Booking } from "../types/booking.types";
 import type { AvailabilityCalendar } from "./availability-calendar";
 import type { BookingAccess } from "./booking-access";
+import { isSales } from "@/features/auth/domain/roles";
 
 // قواعد طلب الحجز. السعر والليالي بيتحسبوا هنا مش من المتصفح
 export class BookingService {
@@ -44,7 +45,7 @@ export class BookingService {
     this.assertStayAllowed(listing, policy, dto, price.nights);
     if (this.calendar.overlaps(listing.id, dto.checkIn, dto.checkOut)) throw HttpError.conflict("الأيام دي محجوزة، اختار تواريخ تانية");
 
-    const referrer = this.users.findAll().find((u) => u.id === dto.referrer && u.role === "sales");
+    const referrer = this.users.findAll().find((u) => u.id === dto.referrer && isSales(u.role));
     const promo = dto.promoCode ? await this.promos.validate(dto.promoCode, listing, price.nights) : undefined;
     const discount = promo ? promoDiscount(price.total, promo) : 0;
     const partnerPercent = viewer ? this.partners.of(viewer) : 0;
@@ -87,11 +88,45 @@ export class BookingService {
     const booking = this.bookings().find((b) => b.id === id);
     if (!booking) throw HttpError.notFound("الحجز مش موجود");
     if (user.role !== "admin" && booking.ownerId !== user.id) throw HttpError.forbidden();
-    if (changes.status === "confirmed" && booking.status !== "confirmed" && this.calendar.overlaps(booking.listingId, booking.checkIn, booking.checkOut)) {
+    const checkIn = changes.checkIn ?? booking.checkIn;
+    const checkOut = changes.checkOut ?? booking.checkOut;
+    if (checkOut <= checkIn) throw HttpError.invalid("المغادرة لازم تكون بعد الوصول");
+    const total = changes.total ?? booking.total;
+    if ((changes.paid ?? booking.paid ?? 0) > total) throw HttpError.invalid("المدفوع أكبر من الإجمالي");
+    const status = changes.status ?? booking.status;
+    const datesChanged = checkIn !== booking.checkIn || checkOut !== booking.checkOut;
+    if (status === "confirmed" && (booking.status !== "confirmed" || datesChanged) && this.calendar.overlaps(booking.listingId, checkIn, checkOut, booking.id)) {
       throw HttpError.conflict("فيه حجز مؤكد في نفس الأيام");
     }
-    if (changes.commissionPaid && (changes.status ?? booking.status) !== "confirmed") throw HttpError.invalid("العمولة بتتدفع للحجز المؤكد بس");
-    return Object.assign(booking, changes);
+    if (changes.commissionPaid && status !== "confirmed") throw HttpError.invalid("العمولة بتتدفع للحجز المؤكد بس");
+
+    if (changes.name !== undefined) booking.name = changes.name;
+    if (changes.phone !== undefined) booking.phone = changes.phone;
+    if (datesChanged) {
+      booking.checkIn = checkIn;
+      booking.checkOut = checkOut;
+      booking.nights = nightsBetween(checkIn, checkOut);
+    }
+    if (changes.total !== undefined) {
+      booking.total = changes.total;
+      const listing = this.rawListings().find((l) => l.id === booking.listingId);
+      booking.commission = booking.referrerId && listing
+        ? Math.round((changes.total * (listing.commission ?? 0)) / 100)
+        : undefined;
+    }
+    if (changes.adults !== undefined) booking.adults = changes.adults || undefined;
+    if (changes.children !== undefined) booking.children = changes.children || undefined;
+    if (changes.adults !== undefined || changes.children !== undefined) {
+      booking.guests = (changes.adults ?? 0) + (changes.children ?? 0) || undefined;
+    }
+    if (changes.insurance !== undefined) booking.insurance = changes.insurance || undefined;
+    if (changes.paid !== undefined) booking.paid = changes.paid || undefined;
+    if (changes.payMethod !== undefined) booking.payMethod = changes.payMethod || undefined;
+    if (changes.source !== undefined) booking.source = changes.source || undefined;
+    if (changes.notes !== undefined) booking.notes = changes.notes || undefined;
+    if (changes.status !== undefined) booking.status = changes.status;
+    if (changes.commissionPaid !== undefined) booking.commissionPaid = changes.commissionPaid;
+    return booking;
   }
 
   private assertStayAllowed(listing: Listing, policy: BookingPolicy, dto: CreateBookingDto, nights: number) {
