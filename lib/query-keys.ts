@@ -13,6 +13,7 @@ export const queryKeys = {
   bookings: ["bookings"] as const,
   cleaning: ["cleaning"] as const,
   visits: ["visits"] as const,
+  points: ["points"] as const,
 };
 
 export const staleTimes = { live: 0, normal: 60_000, static: 60 * 60_000 } as const;

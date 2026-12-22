@@ -32,7 +32,7 @@ export const listingSchema = z.object({
   price: z.number().positive("السعر لازم يكون أكبر من صفر").optional(),
   // الموقع: المحافظة ← المدينة ← المنطقة ← القرية ← المرحلة
   governorate: place,
-  city: z.string().trim().min(2, "اكتب المدينة").max(60),
+  city: z.string().trim().min(2, "اختار المكان من القايمة").max(60),
   zone: place,
   village: place,
   phase: place,

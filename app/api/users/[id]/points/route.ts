@@ -7,9 +7,9 @@ import { ok, parseBody } from "@/lib/server/http";
 // الأدمن بيزود نقاط لمالك (أو بيخصم)
 export const POST = (request: Request, { params }: { params: Promise<{ id: string }> }) =>
   handle(async () => {
-    const { error } = await requireRole(["admin"]);
+    const { user, error } = await requireRole(["admin"]);
     if (error) return error;
     const body = await parseBody(request, grantPointsSchema);
     if (body.error) return body.error;
-    return ok(pointsService.grant((await params).id, body.data.amount), "تم تحديث النقاط");
+    return ok(pointsService.grant(user, (await params).id, body.data.amount, body.data.reason), "تم تحديث النقاط");
   });

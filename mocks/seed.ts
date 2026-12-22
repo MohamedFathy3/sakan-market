@@ -138,6 +138,8 @@ export const seedLocations: LocationOption[] = [
   })),
   ...locationCities,
   ...locationZones,
+  { id: "loc-zone-marassi", name: "سيدي عبد الرحمن", level: "zone", parentId: "loc-city-c1", active: true, createdAt: at },
+  { id: "loc-village-marassi", name: "مراسي", level: "village", parentId: "loc-zone-marassi", active: true, createdAt: at },
   ...locationPhases,
 ];
 

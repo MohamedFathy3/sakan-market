@@ -11,7 +11,8 @@ import { userFields } from "@/features/users/config/user-form";
 import { useUserMutations, useUsers } from "@/features/users/hooks/use-users";
 import { ROLE_LABELS, type User } from "@/features/auth/types/auth.types";
 import { CleanerUnits } from "@/features/cleaning/components/cleaner-units";
-import { PointsCell } from "@/features/points/components/points-cell";
+import Link from "next/link";
+import { formatNumber } from "@/lib/number-format";
 import { DiscountCell } from "@/components/dashboard/discount-cell";
 
 export function UsersPage() {
@@ -44,7 +45,7 @@ export function UsersPage() {
               { header: "الإيميل", cell: (u) => u.email },
               { header: "الموبايل", cell: (u) => u.phone },
               { header: "النوع", cell: (u) => ROLE_LABELS[u.role] },
-              ...(admin ? [{ header: "خصم الشركة", cell: (u: User) => (u.role === "company" ? <DiscountCell user={u} onSave={(discount) => setDiscount.mutate({ id: u.id, discount })} /> : u.role === "sales" && u.companyId ? "نسبة شركته" : "—") }, { header: "النقاط", cell: (u: User) => (u.role === "owner" || u.role === "company" ? <PointsCell user={u} /> : "—") }, { header: "وحدات المنظف", cell: (u: User) => (u.role === "cleaner" ? <CleanerUnits cleaner={u} /> : "—") }] : []),
+              ...(admin ? [{ header: "خصم الشركة", cell: (u: User) => (u.role === "company" ? <DiscountCell user={u} onSave={(discount) => setDiscount.mutate({ id: u.id, discount })} /> : u.role === "sales" && u.companyId ? "نسبة شركته" : "—") }, { header: "النقاط", cell: (u: User) => (u.role === "owner" || u.role === "company" ? <Link href="/dashboard/points" className="font-bold text-primary">{formatNumber(u.points ?? 0)} نقطة</Link> : "—") }, { header: "وحدات المنظف", cell: (u: User) => (u.role === "cleaner" ? <CleanerUnits cleaner={u} /> : "—") }] : []),
             ]}
           />
         )}

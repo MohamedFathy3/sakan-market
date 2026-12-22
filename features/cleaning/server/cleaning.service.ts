@@ -7,7 +7,14 @@ import { HttpError } from "@/lib/server/errors";
 import type { Booking } from "@/features/bookings/types/booking.types";
 import { splitLines } from "@/lib/text";
 import { today } from "@/lib/date";
+import { DEFAULT_CLEANING_RULES } from "../config/default-rules";
 import type { CleaningItem, CleaningReportDto } from "../types/cleaning.types";
+
+// لوائح الوحدة، ولو مفيش: البنود الأساسية
+const rulesOf = (l: Listing) => {
+  const own = [...new Set(splitLines(l.cleaningRules))];
+  return own.length ? own : DEFAULT_CLEANING_RULES;
+};
 
 export interface CleaningLog { id: string; listingId: string; cleanerId: string; at: string; notes?: string; photos?: string[]; checkedRules: string[] }
 
@@ -49,7 +56,7 @@ export class CleaningService {
     const listing = this.listings().find((l) => l.id === id);
     if (!listing) throw HttpError.notFound("الوحدة مش موجودة");
     if (listing.cleanerId !== cleaner.id) throw HttpError.forbidden("الوحدة دي مش مسؤول عنها");
-    const cleaningRules = splitLines(listing.cleaningRules);
+    const cleaningRules = rulesOf(listing);
     if (cleaningRules.some((rule) => !report.checkedRules.includes(rule))) {
       throw HttpError.conflict("لازم تأكد على كل بنود التنظيف قبل إنهاء المهمة");
     }
@@ -92,7 +99,7 @@ export class CleaningService {
     const due = this.dueInsurance(l.id);
     return {
       id: l.id, listingId: l.id, title: l.title, city: l.city,
-      rooms: l.rooms, bathrooms: l.bathrooms, garages: l.garages, area: l.area, cleaningRules: [...new Set(splitLines(l.cleaningRules))],
+      rooms: l.rooms, bathrooms: l.bathrooms, garages: l.garages, area: l.area, cleaningRules: rulesOf(l), defaultRules: !splitLines(l.cleaningRules).length,
       lastReport: last && { notes: last.notes, photos: last.photos ?? [], checkedRules: last.checkedRules ?? [] },
       insuranceDue: due && { bookingId: due.id, guest: due.name, amount: due.insurance ?? 0, checkOut: due.checkOut },
       requestedAt: l.cleaningRequestedAt, cleanerId: l.cleanerId, cleanerName: this.users.findById(l.cleanerId ?? "")?.name,

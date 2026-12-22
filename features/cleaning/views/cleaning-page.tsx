@@ -4,6 +4,7 @@ import { QueryState } from "@/components/dashboard/query-state";
 import { RoleOnly } from "@/features/auth/components/can";
 import { Button } from "@/components/ui/button";
 import { CleaningDetails } from "@/features/cleaning/components/cleaning-details";
+import { CleaningTask } from "@/features/cleaning/components/cleaning-task";
 import { useAuth } from "@/features/auth/context/auth-context";
 import { useCleaning, useCleaningMutations } from "@/features/cleaning/hooks/use-cleaning";
 import { formatDateTime } from "@/lib/utils";
@@ -21,10 +22,14 @@ export function CleaningPage() {
   return (
     <RoleOnly roles={["admin", "cleaner"]}>
       <h1 className="text-2xl font-bold">{admin ? "التنظيف" : "وحداتي"}</h1>
-      <p className="text-muted">{admin ? "اختار المنظف لكل وحدة (أو من صفحة المستخدمين)، وبعدها دوس «اطلب تنظيف» وهيوصله الأمر. تابع هنا مين نضف إيه ومتى." : "افتح تفاصيل الوحدة، علّم على كل بند تنظيف، وأضف ملاحظات أو صور لو محتاج، وبعدها دوس «تم التنظيف»."}</p>
+      <p className="text-muted">{admin ? "اختار المنظف لكل وحدة (أو من صفحة المستخدمين)، وبعدها دوس «اطلب تنظيف» وهيوصله الأمر. تابع هنا مين نضف إيه ومتى." : "علّم على كل بند وانت بتنضف، وضيف ملاحظات أو صور لو فيه حاجة، وبعدها دوس «تم التنظيف». الوحدات المطلوبة الأول."}</p>
       {error && <p role="alert" className="text-destructive">{error.message}</p>}
       <QueryState query={query}>
-        {(items) => items.length === 0 ? <p className="text-muted">مفيش وحدات متحددة ليك لسه.</p> : (
+        {(items) => items.length === 0 ? <p className="text-muted">مفيش وحدات متحددة ليك لسه.</p> : !admin ? (
+          <div className="clean-tasks">
+            {[...items].sort((a, b) => Number(!!b.requestedAt) - Number(!!a.requestedAt)).map((item) => <CleaningTask key={item.listingId} item={item} />)}
+          </div>
+        ) : (
           <DataTable
             rows={items}
             columns={[
@@ -53,7 +58,7 @@ export function CleaningPage() {
                   ? <Button variant="outline" disabled={request.isPending} onClick={() => request.mutate({ id: i.listingId, requested: false })}>إلغاء الأمر</Button>
                   : <Button disabled={!i.cleanerId || request.isPending} title={i.cleanerId ? "" : "حدد المنظف الأول"} onClick={() => request.mutate({ id: i.listingId, requested: true })}>اطلب تنظيف</Button>,
               }] : []),
-              { header: "التفاصيل", cell: (i: (typeof items)[number]) => <CleaningDetails item={i} cleaner={!admin} /> },
+              { header: "التفاصيل", cell: (i: (typeof items)[number]) => <CleaningDetails item={i} /> },
             ]}
           />
         )}

@@ -20,16 +20,16 @@ export async function MarketerPage({ params, searchParams }: Props) {
   const { cities, phases, result } = await publicListingService.search(filters, marketer.listings.map((l) => l.id));
   return (
     <SiteShell>
-      <RefTracker refId={marketer.id} />
+      {!marketer.owner && <RefTracker refId={marketer.id} />}
       <div className="listing-page">
-        <PageBanner title={marketer.name} crumbs={[{ label: "وحدات المسوق" }]}>
-          <p>وحدات مختارة، احجز منها على طول.</p>
+        <PageBanner title={marketer.name} crumbs={[{ label: marketer.owner ? "وحدات المالك" : "وحدات المسوق" }]}>
+          <p>{marketer.owner ? "كل الوحدات المتاحة، اختار تواريخك واحجز على طول." : "وحدات مختارة، احجز منها على طول."}</p>
         </PageBanner>
         {marketer.listings.length ? (
           <>
             <div className="wrap banner-overlap"><SearchPanel {...filters} cities={cities} phases={phases} action={path} /></div>
             <div className="wrap"><DateStrip dates={result.dates} filters={filters} basePath={path} /></div>
-            <ListingResults result={result} filters={filters} basePath={path} referrer={marketer.id} />
+            <ListingResults result={result} filters={filters} basePath={path} referrer={marketer.owner ? undefined : marketer.id} />
           </>
         ) : <section className="wrap listing-results"><p className="result-count">لسه مفيش وحدات مضافة.</p></section>}
       </div>

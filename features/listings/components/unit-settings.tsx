@@ -19,12 +19,13 @@ const ICONS = {
 };
 
 // قسم بيفتح ويتحفظ لوحده
-function Section({ icon, title, summary, children, listing, changes, onReset }: {
+function Section({ icon, title, summary, children, listing, targets, changes, onReset }: {
   icon: keyof typeof ICONS;
   title: string;
   summary: string;
   children: ReactNode;
   listing: Listing;
+  targets: string[]; // الوحدات اللي الحفظ هيتطبق عليها
   changes: () => ListingSettings;
   onReset?: () => void;
 }) {
@@ -35,8 +36,8 @@ function Section({ icon, title, summary, children, listing, changes, onReset }: 
     const checked = settingsSchema.safeParse(changes());
     if (!checked.success) return setMessage(checked.error.issues[0].message);
     try {
-      await settings.mutateAsync({ id: listing.id, ...checked.data });
-      setMessage("اتحفظ ✓");
+      for (const id of targets) await settings.mutateAsync({ id, ...checked.data });
+      setMessage(targets.length > 1 ? `اتحفظ على ${targets.length} وحدات ✓` : "اتحفظ ✓");
     } catch (error) {
       setMessage((error as Error).message);
     }
@@ -53,7 +54,7 @@ function Section({ icon, title, summary, children, listing, changes, onReset }: 
       <div className="setting-body">
         {children}
         <div className="setting-save">
-          <Button type="button" onClick={save} disabled={settings.isPending}>حفظ</Button>
+          <Button type="button" onClick={save} disabled={settings.isPending}>{targets.length > 1 ? `حفظ على ${targets.length} وحدات` : "حفظ"}</Button>
           {onReset && <Button type="button" variant="outline" onClick={() => { setMessage(""); onReset(); }}>رجّع الأصلي</Button>}
           <span role="status">{message}</span>
         </div>
@@ -62,7 +63,8 @@ function Section({ icon, title, summary, children, listing, changes, onReset }: 
   );
 }
 
-export function UnitSettings({ listing }: { listing: Listing }) {
+// targets: لو الحفظ هيتطبق على أكتر من وحدة (القيم بتبدأ من listing)
+export function UnitSettings({ listing, targets = [listing.id] }: { listing: Listing; targets?: string[] }) {
   const pricing: Pricing = listing.pricing ?? { months: {}, occasions: [] };
 
   const [minNights, setMinNights] = useState(String(listing.minNights ?? 1));
@@ -90,6 +92,7 @@ export function UnitSettings({ listing }: { listing: Listing }) {
         title="قواعد الحجز"
         summary={`${Number(minNights) > 1 ? `أقل مدة ${minNights} ليالي` : "من غير حد أدنى"}${custom ? ` • ${custom} أيام ليها حد خاص` : ""}${maxNights ? ` • أقصى ${maxNights} ليلة` : ""}`}
         listing={listing}
+        targets={targets}
         changes={() => ({
           minNights: Number(minNights) || 1,
           rules: { minByDay: byDay.map((v) => num(v) ?? null), maxNights: num(maxNights), noticeDays: num(notice) },
@@ -117,6 +120,7 @@ export function UnitSettings({ listing }: { listing: Listing }) {
           terms.methods.length ? `${terms.methods.length} طرق دفع` : "",
         ].filter(Boolean).join(" • ")}
         listing={listing}
+        targets={targets}
         changes={() => ({ terms })}
       >
         <h3>فين الضيف يحوّل</h3>
@@ -174,6 +178,7 @@ export function UnitSettings({ listing }: { listing: Listing }) {
         title="سياسات الإقامة"
         summary={allRules.length ? `${allRules.length} قواعد${times.checkInTime ? ` • الدخول ${times.checkInTime}` : ""}` : "مفيش قواعد لسه"}
         listing={listing}
+        targets={targets}
         changes={() => ({ stay: { ...times, rules: allRules, agree } })}
       >
         <div className="grid gap-3 sm:grid-cols-2">

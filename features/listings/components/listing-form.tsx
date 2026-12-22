@@ -9,7 +9,8 @@ import { splitLines } from "@/lib/text";
 import { DETAIL_LABELS, PURPOSE_LABELS, TYPE_LABELS, type CreateListingDto, type DetailKey, type Listing } from "../types/listing.types";
 import { GenericForm, type FieldConfig } from "@/components/forms/generic-form";
 import { useLocations } from "@/features/locations/hooks";
-import { LOCATION_LEVEL_LABELS, type LocationLevel, type LocationOption } from "@/features/locations/types/location.types";
+import { describeLocation, locationChoices } from "@/features/locations/domain/location-choices";
+import { LOCATION_LEVELS, type LocationOption } from "@/features/locations/types/location.types";
 import { useUnitOptions } from "@/features/unit-options/hooks";
 import { UNIT_OPTION_TYPE_LABELS, type UnitOption, type UnitOptionType } from "@/features/unit-options/types/unit-option.types";
 import { formatPrice } from "@/lib/utils";
@@ -29,21 +30,6 @@ const LOCATION = "الموقع";
 const PHOTOS = "الصور";
 const EXTRAS = "المميزات والخدمات والقواعد ولوائح التنظيف";
 
-// الفورم متقسم كروت: كل كارت = section
-const locationOptions = (
-  locations: LocationOption[],
-  level: LocationLevel,
-  parentIds: (string | undefined)[],
-  current?: string,
-) => {
-  const found = locations
-    .filter((location) => location.active && location.level === level && parentIds.includes(location.parentId))
-    .map((location) => ({ value: location.name, label: location.name }));
-  const unique = found.filter((option, index) => found.findIndex((item) => item.value === option.value) === index);
-  if (current && !unique.some((option) => option.value === current)) unique.push({ value: current, label: current });
-  return [{ value: "", label: `اختار ${LOCATION_LEVEL_LABELS[level]}` }, ...unique];
-};
-
 const checklistOptions = (options: UnitOption[], type: UnitOptionType, selected: string[]) => {
   const available = options.filter((option) => option.active && option.type === type).map((option) => {
     const value = type === "service" && option.price ? `${option.name} | ${option.price}` : option.name;
@@ -57,9 +43,8 @@ const checklistOptions = (options: UnitOption[], type: UnitOptionType, selected:
   return complete;
 };
 
+// الفورم متقسم كروت: كل كارت = section
 const fieldsFor = (locations: LocationOption[], unitOptions: UnitOption[]): FieldConfig<Dto>[] => {
-  const find = (level: LocationLevel, name?: string, parentId?: string) =>
-    locations.find((location) => location.active && location.level === level && location.name === name && (!parentId || location.parentId === parentId));
   return [
     { section: BASIC, name: "title", label: "عنوان الإعلان", wide: true },
     { section: BASIC, name: "purpose", label: "نوع الإعلان", type: "select", options: options(PURPOSE_LABELS), clearOnChange: ["furnished"] },
@@ -88,37 +73,14 @@ const fieldsFor = (locations: LocationOption[], unitOptions: UnitOption[]): Fiel
     })),
     { section: BASIC, name: "downPayment", label: "المقدم بالجنيه (لو تقسيط)", type: "number", showWhen: { field: "purpose", equals: "sale" } },
     {
-      section: LOCATION, name: "governorate", label: "المحافظة", type: "select",
-      options: (values) => locationOptions(locations, "governorate", [undefined], values.governorate),
-      clearOnChange: ["city", "zone", "village", "phase"],
-    },
-    {
-      section: LOCATION, name: "city", label: "المدينة", type: "select",
-      options: (values) => locationOptions(locations, "city", [find("governorate", values.governorate)?.id], values.city),
-      disabled: (values) => !values.governorate,
-      clearOnChange: ["zone", "village", "phase"],
-    },
-    {
-      section: LOCATION, name: "zone", label: "المنطقة", type: "select",
-      options: (values) => locationOptions(locations, "zone", [find("city", values.city, find("governorate", values.governorate)?.id)?.id], values.zone),
-      disabled: (values) => !values.city,
-      clearOnChange: ["village", "phase"],
-    },
-    {
-      section: LOCATION, name: "village", label: "القرية", type: "select",
-      options: (values) => locationOptions(locations, "village", [find("zone", values.zone, find("city", values.city, find("governorate", values.governorate)?.id)?.id)?.id], values.village),
-      disabled: (values) => !values.zone,
-      clearOnChange: ["phase"],
-    },
-    {
-      section: LOCATION, name: "phase", label: "المرحلة", type: "select",
-      options: (values) => {
-        const cityId = find("city", values.city, find("governorate", values.governorate)?.id)?.id;
-        const zoneId = find("zone", values.zone, cityId)?.id;
-        const villageId = find("village", values.village, zoneId)?.id;
-        return locationOptions(locations, "phase", [zoneId, villageId], values.phase);
+      section: LOCATION, name: "city", label: "اكتب اسم المكان واختاره", type: "lookup", wide: true,
+      lookup: {
+        fills: [...LOCATION_LEVELS],
+        choices: locationChoices(locations),
+        summary: describeLocation,
+        placeholder: "مثال: مراسي، مارينا 5، القاهرة الجديدة",
+        empty: "المكان ده مش موجود. الأدمن يقدر يضيفه من «مواقع الوحدات».",
       },
-      disabled: (values) => !values.zone,
     },
     { section: PHOTOS, name: "gallery", label: "صور الوحدة", type: "photos", wide: true },
     {

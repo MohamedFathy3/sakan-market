@@ -19,12 +19,14 @@ export class SalesService {
     private readonly listings: () => Listing[],
   ) {}
 
-  // المسوق العام وبروفايله: بيرجع بياناته ووحداته المختارة (اللي ظاهرة للعامة بس)
+  // صفحة عامة لينكها بيتبعت: السيلز بوحداته المختارة، والمالك أو الشركة بكل وحداتهم المنشورة
   async publicProfile(id: string, publicListings: () => Promise<Listing[]>) {
-    const marketer = this.users.findById(id);
-    if (marketer?.role !== "sales") return null;
-    const listings = (await publicListings()).filter((l) => marketer.picks?.includes(l.id));
-    return { id: marketer.id, name: marketer.name, listings };
+    const person = this.users.findById(id);
+    if (!person) return null;
+    const mine = (l: Listing) => (person.role === "sales" ? !!person.picks?.includes(l.id) : l.ownerId === person.id);
+    if (!["sales", "owner", "company"].includes(person.role)) return null;
+    const listings = (await publicListings()).filter(mine);
+    return { id: person.id, name: person.name, owner: person.role !== "sales", listings };
   }
 
   stats(sales: User): VisitStats {

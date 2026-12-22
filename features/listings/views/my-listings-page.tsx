@@ -9,6 +9,7 @@ import { Input } from "@/components/ui/input";
 import { controlClass } from "@/components/ui/input";
 import { useCleaningMutations } from "@/features/cleaning/hooks/use-cleaning";
 import { PointsBalance } from "@/features/points/components/points-balance";
+import { ShareUnitsLink } from "@/features/sales/components/share-units-link";
 import { usePointsMutations } from "@/features/points/hooks/use-points";
 import { PROMOTION_COSTS } from "@/features/points/config/costs";
 import { useAuth } from "@/features/auth/context/auth-context";
@@ -84,6 +85,7 @@ export function MyListingsPage() {
         <h1 className="text-2xl font-bold">الوحدات</h1>
         <Link href="/dashboard/listings/new" className={buttonVariants()}>+ إضافة وحدة</Link>
       </div>
+      <ShareUnitsLink />
       <PointsBalance />
       {error && <p role="alert" className="text-destructive">{error.message}</p>}
       {notice && !error && <p role="status" className="font-bold text-primary">{notice}</p>}

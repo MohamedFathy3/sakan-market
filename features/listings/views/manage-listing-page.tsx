@@ -6,7 +6,6 @@ import { BookingsCalendar } from "@/features/bookings/components/bookings-calend
 import { PriceEditor } from "@/features/listings/components/price-editor";
 import { QueryState } from "@/components/dashboard/query-state";
 import { UnitHeader } from "@/features/listings/components/unit-header";
-import { UnitSettings } from "@/features/listings/components/unit-settings";
 import { ListingForm } from "@/features/listings/components/listing-form";
 import { RoleOnly } from "@/features/auth/components/can";
 import { Card } from "@/components/ui/card";
@@ -15,7 +14,7 @@ import { SELLERS } from "@/features/auth/domain/roles";
 import { rentPeriodOf } from "@/features/listings/domain/rent-period";
 import type { Listing } from "@/features/listings/types/listing.types";
 
-const TABS = { details: "التفاصيل", prices: "الأسعار", calendar: "التقويم", settings: "الإعدادات" };
+const TABS = { details: "التفاصيل", prices: "الأسعار", calendar: "التقويم" };
 type Tab = keyof typeof TABS;
 
 function Manage({ listing }: { listing: Listing }) {
@@ -23,7 +22,7 @@ function Manage({ listing }: { listing: Listing }) {
   const [tab, setTab] = useState<Tab>(requested && requested in TABS ? requested : "details");
   const [saved, setSaved] = useState(false);
   const { update } = useListingMutations();
-  const tabs = (Object.keys(TABS) as Tab[]).filter((key) => (key !== "calendar" && key !== "settings") || listing.purpose === "rent");
+  const tabs = (Object.keys(TABS) as Tab[]).filter((key) => key !== "calendar" || listing.purpose === "rent");
 
   return (
     <>
@@ -34,6 +33,7 @@ function Manage({ listing }: { listing: Listing }) {
         {tabs.map((key) => (
           <button key={key} type="button" role="tab" aria-selected={tab === key} onClick={() => setTab(key)}>{TABS[key]}</button>
         ))}
+        {listing.purpose === "rent" && <Link href={`/dashboard/settings?unit=${listing.id}`} className="tabs-link">قواعد الحجز والدفع ←</Link>}
       </div>
       {tab === "details" && (
         <Card className="p-6">
@@ -53,7 +53,6 @@ function Manage({ listing }: { listing: Listing }) {
       )}
       {tab === "prices" && <PriceEditor key={rentPeriodOf(listing)} listing={listing} />}
       {tab === "calendar" && <BookingsCalendar listingId={listing.id} />}
-      {tab === "settings" && <UnitSettings listing={listing} />}
       </div>
       </div>
     </>

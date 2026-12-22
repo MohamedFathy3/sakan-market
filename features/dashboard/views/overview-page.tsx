@@ -3,6 +3,7 @@ import { AreaStat, BarStat, DonutStat } from "@/components/dashboard/charts";
 import { QueryState } from "@/components/dashboard/query-state";
 import { Card } from "@/components/ui/card";
 import { PointsBalance } from "@/features/points/components/points-balance";
+import { ShareUnitsLink } from "@/features/sales/components/share-units-link";
 import { useAuth } from "@/features/auth/context/auth-context";
 import { useBookings } from "@/features/bookings/hooks/use-bookings";
 import { useMyListings } from "@/features/listings/hooks/use-listings";
@@ -59,6 +60,7 @@ export function DashboardPage() {
   return (
     <>
       <h1 className="text-2xl font-bold">أهلاً {user.name}</h1>
+      <ShareUnitsLink />
       <PointsBalance />
       <QueryState query={listings}>
         {(units) => (

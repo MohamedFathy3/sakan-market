@@ -12,6 +12,7 @@ import type { StoredUser } from "@/features/auth/types/auth.types";
 import type { Listing } from "@/features/listings/types/listing.types";
 import type { Banner } from "@/features/banners/types/banner.types";
 import type { Promo } from "@/features/promos/types/promo.types";
+import type { PointsEntry } from "@/features/points/types/points.types";
 
 // داتا في الذاكرة: بترجع لأصلها مع كل إعادة تشغيل للسيرفر
 const createStore = () => ({
@@ -20,6 +21,8 @@ const createStore = () => ({
   bookings: seedBookings.map((b): Booking => ({ ...b })),
   promos: seedPromos.map((p): Omit<Promo, "used"> => ({ ...p })),
   cleanings: [] as CleaningLog[], // سجل التنظيف
+  // سجل النقاط، وبيبدأ برصيد الداتا التجريبية
+  pointsLog: seedUsers.filter((u) => u.points).map((u): PointsEntry => ({ id: `seed-${u.id}`, userId: u.id, amount: u.points!, balance: u.points!, reason: "رصيد بداية", byName: "النظام", at: "2026-12-01T10:00:00Z" })),
   activities: seedActivities.map((a): Activity => ({ ...a })),
   cities: seedCities.map((c): City => ({ ...c })),
   areas: seedAreas.map((a): Area => ({ ...a })),
@@ -31,7 +34,7 @@ const createStore = () => ({
 });
 
 // لو شكل الداتا اتغير زود الرقم، عشان dev server ما يفضلش ماسك النسخة القديمة
-const STORE_VERSION = 18;
+const STORE_VERSION = 20;
 
 const globalStore = globalThis as unknown as { mockStore?: { version: number; data: ReturnType<typeof createStore> } };
 if (globalStore.mockStore?.version !== STORE_VERSION) globalStore.mockStore = { version: STORE_VERSION, data: createStore() };

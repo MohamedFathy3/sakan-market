@@ -5,12 +5,15 @@ import type { z } from "zod";
 import { Button } from "@/components/ui/button";
 import { controlClass, Input } from "@/components/ui/input";
 import { ApiError } from "@/lib/api-client";
+import { LookupField, type LookupChoice } from "./lookup-field";
 import { PhotoPicker } from "./photo-picker";
 
 export interface FieldConfig<T> {
   name: Path<T & FieldValues>;
   label: string;
-  type?: "text" | "email" | "password" | "number" | "textarea" | "select" | "checkboxes" | "tel" | "date" | "photos" | "photo";
+  type?: "text" | "email" | "password" | "number" | "textarea" | "select" | "checkboxes" | "tel" | "date" | "photos" | "photo" | "lookup";
+  // lookup: بحث بيملا الحقول دي كلها من اختيار واحد
+  lookup?: { fills: Path<T & FieldValues>[]; choices: LookupChoice[]; summary: (values: T) => string; placeholder?: string; empty?: string };
   options?: { value: string; label: string }[] | ((values: T) => { value: string; label: string }[]);
   disabled?: (values: T) => boolean;
   clearOnChange?: Path<T>[];
@@ -90,7 +93,26 @@ export function GenericForm<T extends FieldValues>({ schema, fields, defaultValu
   const visible = fields.filter((f) => !f.showWhen || String(watch(f.showWhen.field as Path<T>) ?? "") === f.showWhen.equals);
   const gridClass = columns === 2 ? "grid gap-4 sm:grid-cols-2" : "grid gap-4";
 
-  const renderField = ({ name, label, type = "text", options, disabled, clearOnChange, wide }: FieldConfig<T>) => {
+  const renderField = ({ name, label, type = "text", options, disabled, clearOnChange, wide, lookup }: FieldConfig<T>) => {
+    if (type === "lookup" && lookup) {
+      return (
+        <div key={name} className={`grid content-start gap-1 ${wide ? "col-span-full" : ""}`}>
+          <label htmlFor={`${name}-search`} className="text-sm font-semibold">{label}</label>
+          {lookup.fills.map((field) => <input key={field} type="hidden" {...register(field)} />)}
+          <LookupField
+            id={`${name}-search`}
+            choices={lookup.choices}
+            summary={lookup.summary(watch())}
+            placeholder={lookup.placeholder}
+            empty={lookup.empty}
+            invalid={!!errors[name]}
+            onChoose={(values) => lookup.fills.forEach((field) => setValue(field, (values[field] ?? "") as FieldPathValue<T, typeof field>, { shouldDirty: true, shouldValidate: true }))}
+          />
+          {errors[name] && <p className="text-sm text-destructive">{String(errors[name]?.message)}</p>}
+        </div>
+      );
+    }
+
     if (type === "checkboxes") {
       const choices = typeof options === "function" ? options(watch()) : options ?? [];
       const labelId = `${name}-label`;

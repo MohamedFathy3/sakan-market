@@ -21,6 +21,7 @@ export interface CleaningItem {
   garages: number;
   area: number;
   cleaningRules: string[];
+  defaultRules: boolean; // صاحب الوحدة ما كتبش لوائح، فدي البنود الأساسية
   cleanerId?: string;
   cleanerName?: string;
   requestedAt?: string; // مطلوب تنظيف دلوقتي
