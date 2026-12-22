@@ -1,5 +1,5 @@
 "use client";
-import { useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { controlClass, Input } from "@/components/ui/input";
 import { useListingMutations } from "../hooks/use-listings";
@@ -7,7 +7,7 @@ import { WEEK_DAYS } from "../domain/booking-policy";
 import { formatPrice } from "@/lib/utils";
 import { CANCEL_PRESETS, HOLD_HOURS, PAY_METHODS, settingsSchema } from "../schemas/listing.schema";
 import { splitLines } from "@/lib/text";
-import type { Listing, ListingSettings, PaymentTerms, Pricing } from "../types/listing.types";
+import type { Listing, ListingSettings, PaymentTerms } from "../types/listing.types";
 
 const RULE_PRESETS = ["ممنوع التدخين", "ممنوع الحفلات", "ممنوع الحيوانات الأليفة", "للعائلات فقط", "ممنوع الزيارات", "البطاقة مطلوبة عند الوصول"];
 const num = (value: string) => (value === "" ? undefined : Number(value));
@@ -18,22 +18,68 @@ const ICONS = {
   list: "M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01",
 };
 
-// قسم بيفتح ويتحفظ لوحده
-function Section({ icon, title, summary, children, listing, targets, changes, onReset }: {
+type SectionKind = "rules" | "payment" | "stay";
+interface FormProps { source: Listing; targets: string[]; picker: ReactNode }
+
+// اختيار الوحدات اللي القسم هيتحفظ عليها: الوحدات المختارة كـ chips، و«+» بيفتح قايمة تختار منها
+function UnitPicker({ units, selected, onChange }: { units: Listing[]; selected: string[]; onChange: (ids: string[]) => void }) {
+  const [open, setOpen] = useState(false);
+  const box = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const close = (event: MouseEvent) => { if (!box.current?.contains(event.target as Node)) setOpen(false); };
+    const escape = (event: KeyboardEvent) => { if (event.key === "Escape") setOpen(false); };
+    document.addEventListener("mousedown", close);
+    document.addEventListener("keydown", escape);
+    return () => { document.removeEventListener("mousedown", close); document.removeEventListener("keydown", escape); };
+  }, [open]);
+  const all = selected.length === units.length;
+  const toggle = (id: string, on: boolean) => onChange(on ? units.filter((u) => u.id === id || selected.includes(u.id)).map((u) => u.id) : selected.filter((v) => v !== id));
+
+  return (
+    <div className="unit-picker" ref={box}>
+      <span className="unit-picker-label">الإعدادات دي هتتحفظ على:</span>
+      <div className="unit-chips">
+        {all && units.length > 1 ? (
+          <span className="unit-chip is-all">كل الوحدات ({units.length})<button type="button" aria-label="شيل كل الوحدات" onClick={() => onChange([])}>×</button></span>
+        ) : selected.map((id) => {
+          const unit = units.find((u) => u.id === id);
+          return unit && <span key={id} className="unit-chip">{unit.title}<button type="button" aria-label={`شيل ${unit.title}`} onClick={() => toggle(id, false)}>×</button></span>;
+        })}
+        {!all && <button type="button" className="unit-add" aria-expanded={open} onClick={() => setOpen((v) => !v)}>+ {selected.length ? "وحدات تانية" : "اختار الوحدات"}</button>}
+      </div>
+      {open && (
+        <div className="unit-menu" role="dialog" aria-label="اختار الوحدات">
+          {units.length > 1 && <label className="is-all"><input type="checkbox" checked={all} onChange={(e) => onChange(e.target.checked ? units.map((u) => u.id) : [])} />كل الوحدات</label>}
+          {units.map((u) => (
+            <label key={u.id}><input type="checkbox" checked={selected.includes(u.id)} onChange={(e) => toggle(u.id, e.target.checked)} /><span>{u.title}<small>{[u.zone || u.city, u.phase].filter(Boolean).join(" • ")}</small></span></label>
+          ))}
+          <Button type="button" onClick={() => setOpen(false)}>تم</Button>
+        </div>
+      )}
+    </div>
+  );
+}
+
+// قاعدة واحدة: الوحدات اللي هتتطبق عليها + الإعدادات + حفظ
+function Shell({ summary, children, targets, picker, changes, onReset }: {
   icon: keyof typeof ICONS;
   title: string;
   summary: string;
   children: ReactNode;
-  listing: Listing;
-  targets: string[]; // الوحدات اللي الحفظ هيتطبق عليها
-  changes: () => ListingSettings;
+  targets: string[];
+  picker: ReactNode;
+  changes: () => ListingSettings | string; // نص = رسالة خطأ
   onReset?: () => void;
 }) {
   const { settings } = useListingMutations();
   const [message, setMessage] = useState("");
 
   const save = async () => {
-    const checked = settingsSchema.safeParse(changes());
+    if (!targets.length) return setMessage("اختار وحدة واحدة على الأقل");
+    const value = changes();
+    if (typeof value === "string") return setMessage(value);
+    const checked = settingsSchema.safeParse(value);
     if (!checked.success) return setMessage(checked.error.issues[0].message);
     try {
       for (const id of targets) await settings.mutateAsync({ id, ...checked.data });
@@ -44,86 +90,85 @@ function Section({ icon, title, summary, children, listing, targets, changes, on
   };
 
   return (
-    <details className="setting" name="unit-setting" onChange={() => setMessage("")}>
-      <summary>
-        <span className="setting-icon">
-          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d={ICONS[icon]} /></svg>
-        </span>
-        <span><strong>{title}</strong><small>{summary}</small></span>
-      </summary>
-      <div className="setting-body">
-        {children}
-        <div className="setting-save">
-          <Button type="button" onClick={save} disabled={settings.isPending}>{targets.length > 1 ? `حفظ على ${targets.length} وحدات` : "حفظ"}</Button>
-          {onReset && <Button type="button" variant="outline" onClick={() => { setMessage(""); onReset(); }}>رجّع الأصلي</Button>}
-          <span role="status">{message}</span>
-        </div>
+    <div className="rule-card-body" onChange={() => setMessage("")}>
+      {picker}
+      <p className="rule-card-summary">{summary}</p>
+      {children}
+      <div className="setting-save">
+        <Button type="button" onClick={save} disabled={settings.isPending || !targets.length}>{targets.length > 1 ? `حفظ على ${targets.length} وحدات` : "حفظ"}</Button>
+        {onReset && <Button type="button" variant="outline" onClick={() => { setMessage(""); onReset(); }}>رجّع الأصلي</Button>}
+        <span role="status">{message}</span>
       </div>
-    </details>
+    </div>
   );
 }
 
-// targets: لو الحفظ هيتطبق على أكتر من وحدة (القيم بتبدأ من listing)
-export function UnitSettings({ listing, targets = [listing.id] }: { listing: Listing; targets?: string[] }) {
-  const pricing: Pricing = listing.pricing ?? { months: {}, occasions: [] };
+function RulesForm({ source, targets, picker }: FormProps) {
+  const [minNights, setMinNights] = useState(String(source.minNights ?? 1));
+  const [byDay, setByDay] = useState<string[]>(WEEK_DAYS.map((_, day) => String(source.rules?.minByDay?.[day] ?? "")));
+  const [maxNights, setMaxNights] = useState(String(source.rules?.maxNights ?? ""));
+  const [notice, setNotice] = useState(String(source.rules?.noticeDays ?? ""));
+  // أيام الوصول الخاصة متقفلة لحد ما المالك يدوس على الزرار ويشغّلها
+  // مقفول دايماً في الأول. لو المالك ما لمسوش، الأيام المتسجلة قبل كده بتفضل زي ما هي عند الحفظ
+  const [byDayOn, setByDayOn] = useState(false);
+  const [touched, setTouched] = useState(false);
+  const saved = (source.rules?.minByDay ?? []).filter(Boolean).length;
+  const keepSaved = !byDayOn && !touched;
+  const special = byDayOn ? byDay.filter(Boolean).length : keepSaved ? saved : 0;
 
-  const [minNights, setMinNights] = useState(String(listing.minNights ?? 1));
-  const [byDay, setByDay] = useState<string[]>(WEEK_DAYS.map((_, day) => String(listing.rules?.minByDay?.[day] ?? "")));
-  const [maxNights, setMaxNights] = useState(String(listing.rules?.maxNights ?? ""));
-  const [notice, setNotice] = useState(String(listing.rules?.noticeDays ?? ""));
-
-  const [terms, setTerms] = useState<PaymentTerms>(
-    listing.terms ?? { depositType: "percent", deposit: 0, holdHours: 24, balanceDays: 0, insuranceType: "none", insurance: 0, methods: [], instapay: "", wallet: "", bank: "", cancellation: "" },
-  );
-  const setTerm = (next: Partial<PaymentTerms>) => setTerms((current) => ({ ...current, ...next }));
-
-  const [times, setTimes] = useState({ checkInTime: listing.stay?.checkInTime ?? "", checkOutTime: listing.stay?.checkOutTime ?? "" });
-  const [rules, setRules] = useState(listing.stay?.rules ?? []);
-  const [extra, setExtra] = useState(rules.filter((rule) => !RULE_PRESETS.includes(rule)).join("\n"));
-  const [agree, setAgree] = useState(listing.stay?.agree ?? false);
-  const allRules = [...rules.filter((rule) => RULE_PRESETS.includes(rule)), ...splitLines(extra)];
-
-  const custom = byDay.filter(Boolean).length;
+  const changes = () => ({
+    minNights: Number(minNights) || 1,
+    rules: { minByDay: byDay.map((v) => (byDayOn || keepSaved ? num(v) ?? null : null)), maxNights: num(maxNights), noticeDays: num(notice) },
+  });
 
   return (
-    <div className="settings-list">
-      <Section
-        icon="calendar"
-        title="قواعد الحجز"
-        summary={`${Number(minNights) > 1 ? `أقل مدة ${minNights} ليالي` : "من غير حد أدنى"}${custom ? ` • ${custom} أيام ليها حد خاص` : ""}${maxNights ? ` • أقصى ${maxNights} ليلة` : ""}`}
-        listing={listing}
-        targets={targets}
-        changes={() => ({
-          minNights: Number(minNights) || 1,
-          rules: { minByDay: byDay.map((v) => num(v) ?? null), maxNights: num(maxNights), noticeDays: num(notice) },
-        })}
-      >
-        <div className="grid gap-3 sm:grid-cols-3">
-          <label className="field">أقل عدد ليالي<Input type="number" min="1" max="60" value={minNights} onChange={(e) => setMinNights(e.target.value)} /></label>
-          <label className="field">أقصى عدد ليالي<Input type="number" min="1" max="365" placeholder="مفتوح" value={maxNights} onChange={(e) => setMaxNights(e.target.value)} /></label>
-          <label className="field">الحجز قبل الوصول بكام يوم<Input type="number" min="0" max="60" placeholder="0" value={notice} onChange={(e) => setNotice(e.target.value)} /></label>
-        </div>
-        <p className="setting-hint">أقل مدة حسب يوم الوصول (سيبها فاضية لو زي العادي):</p>
+    <Shell
+      icon="calendar"
+      title="قواعد الحجز"
+      summary={`${Number(minNights) > 1 ? `أقل مدة ${minNights} ليالي` : "من غير حد أدنى"}${special ? ` • ${special} أيام ليها حد خاص` : ""}${maxNights ? ` • أقصى ${maxNights} ليلة` : ""}`}
+      targets={targets}
+      picker={picker}
+      changes={changes}
+    >
+      <div className="grid gap-3 sm:grid-cols-3">
+        <label className="field">أقل عدد ليالي<Input type="number" min="1" max="60" value={minNights} onChange={(e) => setMinNights(e.target.value)} /></label>
+        <label className="field">أقصى عدد ليالي<Input type="number" min="1" max="365" placeholder="مفتوح" value={maxNights} onChange={(e) => setMaxNights(e.target.value)} /></label>
+        <label className="field">الحجز قبل الوصول بكام يوم<Input type="number" min="0" max="60" placeholder="0" value={notice} onChange={(e) => setNotice(e.target.value)} /></label>
+      </div>
+      <button type="button" role="switch" aria-checked={byDayOn} className={`setting-switch ${byDayOn ? "is-on" : ""}`} onClick={() => { setByDayOn(!byDayOn); setTouched(true); }}>
+        <span className="setting-switch-track" aria-hidden><span /></span>
+        <span><strong>أقل مدة مختلفة حسب يوم الوصول</strong><small>{byDayOn ? "شغّالة: اكتب أقل عدد ليالي لكل يوم، وسيب اليوم فاضي لو زي العادي" : (keepSaved && saved ? `فيه ${saved} أيام متظبطة ليهم مدة خاصة. دوس عشان تشوفهم وتعدّلهم` : "مثلاً اللي يوصل الخميس لازم يحجز ليلتين. دوس عشان تشغّلها")}</small></span>
+      </button>
+      {byDayOn && (
         <div className="day-grid">
           {WEEK_DAYS.map((day, index) => (
             <label key={day} className="field">{day}<Input type="number" min="1" max="60" placeholder={minNights} value={byDay[index]} onChange={(e) => setByDay((list) => list.map((v, i) => (i === index ? e.target.value : v)))} /></label>
           ))}
         </div>
-      </Section>
+      )}
+    </Shell>
+  );
+}
 
-      <Section
-        icon="card"
-        title="الحجز والدفع"
-        summary={[
-          terms.deposit ? `عربون ${terms.depositType === "percent" ? `${terms.deposit}٪` : formatPrice(terms.deposit)}` : "من غير عربون",
-          terms.insuranceType === "night" ? "تأمين بسعر ليلة" : terms.insuranceType === "amount" ? `تأمين ${formatPrice(terms.insurance)}` : "من غير تأمين",
-          terms.methods.length ? `${terms.methods.length} طرق دفع` : "",
-        ].filter(Boolean).join(" • ")}
-        listing={listing}
-        targets={targets}
-        changes={() => ({ terms })}
-      >
-        <h3>فين الضيف يحوّل</h3>
+function PaymentForm({ source, targets, picker }: FormProps) {
+  const [terms, setTerms] = useState<PaymentTerms>(
+    source.terms ?? { depositType: "percent", deposit: 0, holdHours: 24, balanceDays: 0, insuranceType: "none", insurance: 0, methods: [], instapay: "", wallet: "", bank: "", cancellation: "" },
+  );
+  const setTerm = (next: Partial<PaymentTerms>) => setTerms((current) => ({ ...current, ...next }));
+  return (
+    <Shell
+      icon="card"
+      title="الحجز والدفع"
+      summary={[
+        terms.deposit ? `عربون ${terms.depositType === "percent" ? `${terms.deposit}٪` : formatPrice(terms.deposit)}` : "من غير عربون",
+        terms.insuranceType === "night" ? "تأمين بسعر ليلة" : terms.insuranceType === "amount" ? `تأمين ${formatPrice(terms.insurance)}` : "من غير تأمين",
+        terms.methods.length ? `${terms.methods.length} طرق دفع` : "",
+      ].filter(Boolean).join(" • ")}
+      targets={targets}
+      picker={picker}
+      changes={() => ({ terms })}
+    >
+      <h3>فين الضيف يحوّل</h3>
         <div className="grid gap-3 sm:grid-cols-3">
           <label className="field">إنستاباي (العنوان أو اللينك)<Input dir="ltr" maxLength={120} value={terms.instapay} onChange={(e) => setTerm({ instapay: e.target.value })} /></label>
           <label className="field">محفظة موبايل<Input dir="ltr" type="tel" maxLength={120} value={terms.wallet} onChange={(e) => setTerm({ wallet: e.target.value })} /></label>
@@ -171,17 +216,26 @@ export function UnitSettings({ listing, targets = [listing.id] }: { listing: Lis
         <div className="checks">
           {Object.entries(CANCEL_PRESETS).map(([name, text]) => <button key={name} type="button" onClick={() => setTerm({ cancellation: text })}>نص {name}</button>)}
         </div>
-      </Section>
+    </Shell>
+  );
+}
 
-      <Section
-        icon="list"
-        title="سياسات الإقامة"
-        summary={allRules.length ? `${allRules.length} قواعد${times.checkInTime ? ` • الدخول ${times.checkInTime}` : ""}` : "مفيش قواعد لسه"}
-        listing={listing}
-        targets={targets}
-        changes={() => ({ stay: { ...times, rules: allRules, agree } })}
-      >
-        <div className="grid gap-3 sm:grid-cols-2">
+function StayForm({ source, targets, picker }: FormProps) {
+  const [times, setTimes] = useState({ checkInTime: source.stay?.checkInTime ?? "", checkOutTime: source.stay?.checkOutTime ?? "" });
+  const [rules, setRules] = useState(source.stay?.rules ?? []);
+  const [extra, setExtra] = useState(rules.filter((rule) => !RULE_PRESETS.includes(rule)).join("\n"));
+  const [agree, setAgree] = useState(source.stay?.agree ?? false);
+  const allRules = [...rules.filter((rule) => RULE_PRESETS.includes(rule)), ...splitLines(extra)];
+  return (
+    <Shell
+      icon="list"
+      title="سياسات الإقامة"
+      summary={allRules.length ? `${allRules.length} قواعد${times.checkInTime ? ` • الدخول ${times.checkInTime}` : ""}` : "مفيش قواعد لسه"}
+      targets={targets}
+      picker={picker}
+      changes={() => ({ stay: { ...times, rules: allRules, agree } })}
+    >
+      <div className="grid gap-3 sm:grid-cols-2">
           <label className="field">ميعاد الدخول<Input type="time" value={times.checkInTime} onChange={(e) => setTimes((t) => ({ ...t, checkInTime: e.target.value }))} /></label>
           <label className="field">ميعاد الخروج<Input type="time" value={times.checkOutTime} onChange={(e) => setTimes((t) => ({ ...t, checkOutTime: e.target.value }))} /></label>
         </div>
@@ -192,7 +246,69 @@ export function UnitSettings({ listing, targets = [listing.id] }: { listing: Lis
         </div>
         <label className="field">قواعد تانية (كل سطر قاعدة)<textarea className="setting-text" rows={3} value={extra} onChange={(e) => setExtra(e.target.value)} /></label>
         <div className="checks"><label><input type="checkbox" checked={agree} onChange={(e) => setAgree(e.target.checked)} />العميل لازم يوافق على القواعد قبل ما يحجز</label></div>
-      </Section>
+    </Shell>
+  );
+}
+
+const FORMS: Record<SectionKind, (props: FormProps) => ReactNode> = { rules: RulesForm, payment: PaymentForm, stay: StayForm };
+
+const SECTIONS: Record<SectionKind, { icon: keyof typeof ICONS; title: string; about: string }> = {
+  rules: { icon: "calendar", title: "قواعد الحجز", about: "أقل وأقصى مدة، والحجز قبل الوصول، وأيام وصول ليها مدة خاصة" },
+  payment: { icon: "card", title: "الحجز والدفع", about: "العربون، والتأمين، وطرق الدفع، وشروط الإلغاء" },
+  stay: { icon: "list", title: "سياسات الإقامة", about: "مواعيد الدخول والخروج وقواعد البيت" },
+};
+
+// قاعدة واحدة: القيم بتبدأ من أول وحدة مختارة، والحفظ بيتطبق على كل المختار
+function RuleCard({ kind, units, initial, index, onRemove }: { kind: SectionKind; units: Listing[]; initial: string[]; index: number; onRemove?: () => void }) {
+  const [targets, setTargets] = useState(initial);
+  const source = units.find((u) => u.id === targets[0]) ?? units[0];
+  const Form = FORMS[kind];
+  const picker = <UnitPicker units={units} selected={targets} onChange={setTargets} />;
+  return (
+    <div className="rule-card">
+      <div className="rule-card-head">
+        <strong>قاعدة {index + 1}</strong>
+        {onRemove && <button type="button" className="rule-remove" aria-label={`شيل قاعدة ${index + 1}`} onClick={onRemove}>×</button>}
+      </div>
+      <div className="rule-card-picker">{picker}</div>
+      <Form key={source.id} source={source} targets={targets} picker={null} />
+    </div>
+  );
+}
+
+let cardKey = 0;
+// القسم: فيه قاعدة أو أكتر، وكل «+ قاعدة جديدة» بينزّل قاعدة كاملة لوحدات تانية
+function SettingsSection({ kind, units, initial }: { kind: SectionKind; units: Listing[]; initial: string[] }) {
+  const [cards, setCards] = useState(() => [{ key: ++cardKey, initial }]);
+  const info = SECTIONS[kind];
+  const add = () => {
+    setCards((list) => [...list, { key: ++cardKey, initial: [] as string[] }]);
+  };
+  return (
+    <details className="setting" name="unit-setting">
+      <summary>
+        <span className="setting-icon">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d={ICONS[info.icon]} /></svg>
+        </span>
+        <span><strong>{info.title}</strong><small>{info.about}{cards.length > 1 ? ` • ${cards.length} قواعد` : ""}</small></span>
+      </summary>
+      <div className="setting-body">
+        {cards.map((card, index) => (
+          <RuleCard key={card.key} kind={kind} units={units} initial={card.initial} index={index}
+            onRemove={cards.length > 1 ? () => setCards((list) => list.filter((c) => c.key !== card.key)) : undefined} />
+        ))}
+        <button type="button" className="rule-add" onClick={add}>+ قاعدة جديدة لوحدات تانية</button>
+      </div>
+    </details>
+  );
+}
+
+export function UnitSettings({ units, initial }: { units: Listing[]; initial: string[] }) {
+  return (
+    <div className="settings-list">
+      <SettingsSection kind="rules" units={units} initial={initial} />
+      <SettingsSection kind="payment" units={units} initial={initial} />
+      <SettingsSection kind="stay" units={units} initial={initial} />
     </div>
   );
 }
