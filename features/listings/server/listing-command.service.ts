@@ -30,6 +30,7 @@ export class ListingCommandService {
     const listing = await this.listings.findById(id);
     if (!listing) throw HttpError.notFound("الإعلان مش موجود");
     if (listing.ownerId !== user.id && user.role !== "admin") throw HttpError.forbidden();
+    if (user.role === "sales") throw HttpError.forbidden("السيلز بيضيف وحدات بس، والتعديل من الإدارة");
     return listing;
   }
 
@@ -70,6 +71,13 @@ export class ListingCommandService {
   }
 
   async updateSettings(user: User, id: string, settings: ListingSettings) {
+    if (user.role === "sales") {
+      // السيلز: بس أسعار الويكند والشهري وأقل مدة اللي بتتبعت مع إنشاء الوحدة، وهي لسه في المراجعة
+      const listing = await this.listings.findById(id);
+      const onCreate = Object.keys(settings).every((key) => key === "pricing" || key === "minMonths");
+      if (!listing || listing.ownerId !== user.id || listing.status !== "pending" || !onCreate) throw HttpError.forbidden("السيلز بيضيف وحدات بس");
+      return this.listings.update(id, settings);
+    }
     await this.getOwned(user, id);
     return this.listings.update(id, settings);
   }

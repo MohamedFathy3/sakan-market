@@ -13,6 +13,7 @@ import { formatPrice } from "@/lib/utils";
 const TYPE_INFO: Record<UnitOptionType, { plural: string; hint: string; placeholder: string; icon: string }> = {
   amenity: { plural: "المميزات", hint: "حاجة موجودة في الوحدة", placeholder: "مثال: تكييف، مطبخ مجهز", icon: "M12 3l2.6 5.6 6 .7-4.5 4.1 1.2 6L12 16.5 6.7 19.4l1.2-6L3.4 9.3l6-.7z" },
   service: { plural: "الخدمات", hint: "العميل بيطلبها، بسعر أو من غير رسوم", placeholder: "مثال: تنظيف يومي، توصيل من المطار", icon: "M4 19h16M6 19v-6a6 6 0 0 1 12 0v6M12 4v3M10 4h4" },
+  houseRule: { plural: "قواعد البيت", hint: "قاعدة خاصة بالإقامة في الوحدة", placeholder: "مثال: ممنوع التدخين داخل الوحدة", icon: "M9 11l3 3 8-8M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9" },
   cleaningRule: { plural: "لوائح التنظيف", hint: "بند المنظف بيعلّم عليه", placeholder: "مثال: تغيير الملايات والفوط", icon: "M9 11l3 3 8-8M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9" },
 };
 

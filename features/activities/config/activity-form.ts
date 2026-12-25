@@ -1,14 +1,16 @@
 import type { FieldConfig } from "@/components/forms/generic-form";
 import { describeLocation, locationChoices } from "@/features/locations/domain/location-choices";
 import { LOCATION_LEVELS, type LocationOption } from "@/features/locations/types/location.types";
-import { ACTIVITY_CATEGORIES, PRICE_UNITS } from "../schemas/activity.schema";
-import { CATEGORY_LABELS, UNIT_LABELS, type CreateActivityDto } from "../types/activity.types";
+import type { ActivityType } from "@/features/activity-types/types/activity-type.types";
+import { PRICE_UNITS } from "../schemas/activity.schema";
+import { UNIT_LABELS, type CreateActivityDto } from "../types/activity.types";
 
 const yesNo = [{ value: "yes", label: "أيوه" }, { value: "no", label: "لأ" }];
 
-export const activityFieldsFor = (locations: LocationOption[]): FieldConfig<CreateActivityDto>[] => [
+// types: الأنواع اللي تظهر في خانة «النوع» (من «أنواع الأنشطة»)
+export const activityFieldsFor = (locations: LocationOption[], types: Pick<ActivityType, "id" | "name">[]): FieldConfig<CreateActivityDto>[] => [
   { section: "عن النشاط", name: "title", label: "اسم النشاط" },
-  { section: "عن النشاط", name: "category", label: "النوع", type: "select", options: ACTIVITY_CATEGORIES.map((value) => ({ value, label: CATEGORY_LABELS[value] })) },
+  { section: "عن النشاط", name: "category", label: "النوع", type: "select", options: types.map((t) => ({ value: t.id, label: t.name })) },
   {
     section: "المكان والتواصل", name: "location", label: "المكان", type: "lookup", wide: true,
     lookup: {
@@ -31,6 +33,6 @@ export const activityFieldsFor = (locations: LocationOption[]): FieldConfig<Crea
   { section: "الصورة والوصف", name: "description", label: "الوصف", type: "textarea", wide: true },
 ];
 
-export const blankActivity = { title: "", description: "", category: "banana", location: "", governorate: "", city: "", zone: "", village: "", phase: "", contactPhone: "", priceUnit: "person", captain: "yes", lifeJackets: "yes", imageUrl: "" } as const;
+export const blankActivity = { title: "", description: "", category: "", location: "", governorate: "", city: "", zone: "", village: "", phase: "", contactPhone: "", priceUnit: "person", captain: "yes", lifeJackets: "yes", imageUrl: "" } as const;
 
 export const statusClass = { pending: "status-pending", approved: "status-approved", rejected: "status-rejected" };

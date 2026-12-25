@@ -72,13 +72,18 @@ export class BookingService {
     if (!listing) throw HttpError.notFound("الوحدة مش موجودة");
     if (user.role !== "admin" && listing.ownerId !== user.id) throw HttpError.forbidden();
     if (this.calendar.overlaps(listing.id, dto.checkIn, dto.checkOut)) throw HttpError.conflict("الأيام دي محجوزة أو مقفولة");
+    const referrer = dto.referrerId ? this.users.findById(dto.referrerId) : undefined;
+    if (dto.referrerId && (!referrer || !isSales(referrer.role))) throw HttpError.invalid("اختار سيلز أو بروكر صحيح");
     const booking: Booking = {
       id: randomUUID(), listingId: listing.id, listingTitle: listing.title, ownerId: listing.ownerId,
+      referrerId: referrer?.id,
       name: dto.name, phone: dto.phone ?? "", checkIn: dto.checkIn, checkOut: dto.checkOut,
       nights: nightsBetween(dto.checkIn, dto.checkOut), total: dto.total, status: dto.status,
       guests: (dto.adults ?? 0) + (dto.children ?? 0) || undefined, adults: dto.adults, children: dto.children,
       insurance: dto.insurance || undefined, paid: dto.paid || undefined, payMethod: dto.payMethod || undefined,
-      source: dto.source, notes: dto.notes || undefined, manual: true, createdAt: new Date().toISOString(),
+      source: dto.source, notes: dto.notes || undefined, manual: true,
+      commission: referrer ? Math.round((dto.total * (listing.commission ?? 0)) / 100) : undefined,
+      createdAt: new Date().toISOString(),
     };
     this.bookings().unshift(booking);
     return booking;

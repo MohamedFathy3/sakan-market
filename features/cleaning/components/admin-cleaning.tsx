@@ -3,6 +3,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { DataTable } from "@/components/dashboard/data-table";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import type { User } from "@/features/auth/types/auth.types";
 import { queryKeys } from "@/lib/query-keys";
 import { formatNumber } from "@/lib/number-format";
@@ -17,12 +18,15 @@ import { RequestTasksDialog } from "./request-tasks-dialog";
 
 const WHEN = ["النهارده", "بكره", "بعد بكره"];
 type Filter = "all" | 0 | 1 | 2;
+type CleaningFilter = "all" | "requested" | "unassigned" | "uncleaned";
 
 // صفحة الأدمن: مين خارج قريب، وتعيين منظف وطلب تنظيف لكذا وحدة مرة واحدة
 export function AdminCleaning({ items, cleaners }: { items: CleaningItem[]; cleaners: User[] }) {
   const client = useQueryClient();
   const { assign, request } = useCleaningMutations();
   const [filter, setFilter] = useState<Filter>(() => (items.some((i) => i.departure) ? 0 : "all"));
+  const [cleaningFilter, setCleaningFilter] = useState<CleaningFilter>("all");
+  const [codeSearch, setCodeSearch] = useState("");
   const [selected, setSelected] = useState<string[]>([]);
   const [cleanerId, setCleanerId] = useState("");
   const [busy, setBusy] = useState(false);
@@ -33,6 +37,11 @@ export function AdminCleaning({ items, cleaners }: { items: CleaningItem[]; clea
   const count = (day: number) => items.filter((i) => i.departure?.inDays === day).length;
   const rows = [...items]
     .filter((i) => filter === "all" || i.departure?.inDays === filter)
+    .filter((i) => !codeSearch.trim() || i.code.toLocaleLowerCase().includes(codeSearch.trim().toLocaleLowerCase()))
+    .filter((i) => cleaningFilter === "all" ||
+      (cleaningFilter === "requested" && !!i.requestedAt) ||
+      (cleaningFilter === "unassigned" && !i.cleanerId) ||
+      (cleaningFilter === "uncleaned" && !i.lastCleanedAt))
     .sort((a, b) => (a.departure?.inDays ?? 9) - (b.departure?.inDays ?? 9) || Number(!!b.requestedAt) - Number(!!a.requestedAt));
   const allShown = rows.length > 0 && rows.every((r) => selected.includes(r.listingId));
   const toggle = (id: string, on: boolean) => setSelected((list) => (on ? [...list, id] : list.filter((v) => v !== id)));
@@ -90,6 +99,23 @@ export function AdminCleaning({ items, cleaners }: { items: CleaningItem[]; clea
         ))}
       </div>
 
+      <section className="clean-filters">
+        <label className="clean-filter-field">
+          <span>كود الوحدة</span>
+          <Input value={codeSearch} maxLength={20} onChange={(event) => setCodeSearch(event.target.value)} placeholder="دوّر بكود الوحدة" />
+        </label>
+        <label className="clean-filter-field">
+          <span>حالة التنظيف</span>
+          <select className="message-pick" value={cleaningFilter} onChange={(event) => setCleaningFilter(event.target.value as CleaningFilter)}>
+            <option value="all">كل الحالات</option>
+            <option value="requested">عليها أمر تنظيف</option>
+            <option value="unassigned">من غير منظف</option>
+            <option value="uncleaned">ما اتنضفتش قبل كده</option>
+          </select>
+        </label>
+        <span className="clean-filter-count">ظاهر {formatNumber(rows.length)} من {formatNumber(items.length)} وحدة</span>
+      </section>
+
       <div className={`clean-bulk ${selected.length ? "is-active" : ""}`}>
         <label className="clean-bulk-all"><input type="checkbox" checked={allShown} onChange={(e) => selectShown(e.target.checked)} />اختار كل اللي ظاهر</label>
         <span className="clean-bulk-count">{selected.length ? `اخترت ${formatNumber(selected.length)} وحدات` : "علّم على الوحدات اللي عايز تنضفها"}</span>
@@ -102,12 +128,12 @@ export function AdminCleaning({ items, cleaners }: { items: CleaningItem[]; clea
         {message && <span role="status" className="clean-bulk-msg">{message}</span>}
       </div>
 
-      {rows.length === 0 ? <p className="empty-state">مفيش ضيوف خارجين {filter === "all" ? "" : WHEN[filter]}.</p> : (
+      {rows.length === 0 ? <p className="empty-state">{codeSearch || cleaningFilter !== "all" ? "مفيش وحدات مطابقة للفلاتر." : `مفيش ضيوف خارجين ${filter === "all" ? "" : WHEN[filter]}.`}</p> : (
         <DataTable
           rows={rows}
           columns={[
-            { header: "✓", cell: (i) => <input type="checkbox" className="clean-check" aria-label={`اختار ${i.title}`} checked={selected.includes(i.listingId)} onChange={(e) => toggle(i.listingId, e.target.checked)} /> },
-            { header: "الوحدة", cell: (i) => <span className="clean-unit">{i.title}<small>{i.city}</small></span> },
+            { header: "✓", cell: (i) => <input type="checkbox" className="clean-check" aria-label={`اختار كود ${i.code}`} checked={selected.includes(i.listingId)} onChange={(e) => toggle(i.listingId, e.target.checked)} /> },
+            { header: "الوحدة", cell: (i) => <span className="clean-unit"><bdi>{i.code}</bdi><small>{i.title} • {i.city}</small></span> },
             {
               header: "خروج الضيف",
               cell: (i) => i.departure
@@ -117,7 +143,7 @@ export function AdminCleaning({ items, cleaners }: { items: CleaningItem[]; clea
             {
               header: "المنظف",
               cell: (i) => (
-                <select className="message-pick" aria-label={`منظف ${i.title}`} value={i.cleanerId ?? ""} onChange={(e) => assign.mutate({ id: i.listingId, cleanerId: e.target.value || null })}>
+                <select className="message-pick" aria-label={`منظف الوحدة ${i.code}`} value={i.cleanerId ?? ""} onChange={(e) => assign.mutate({ id: i.listingId, cleanerId: e.target.value || null })}>
                   <option value="">— مفيش —</option>
                   {cleaners.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
                 </select>

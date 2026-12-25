@@ -13,6 +13,8 @@ export class BookingAccess {
     const all = this.bookings();
     if (user.role === "admin") return all;
     // السيلز بيشوف الحجوزات اللي جت من لينكه من غير رقم العميل
+    // البروكر كمان بيشوف حجوزات وحداته هو كاملة
+    if (user.role === "broker") return all.filter((b) => b.ownerId === user.id || b.referrerId === user.id).map((b) => (b.ownerId === user.id ? b : { ...b, phone: maskPhone(b.phone) }));
     if (isSales(user.role)) return all.filter((b) => b.referrerId === user.id).map((b) => ({ ...b, phone: maskPhone(b.phone) }));
     return all.filter((b) => b.ownerId === user.id);
   }

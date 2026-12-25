@@ -113,7 +113,7 @@ export function RegisterForm() {
           {field("phone", "رقم الموبايل", { type: "tel", inputMode: "numeric", dir: "ltr", autoComplete: "tel", placeholder: "01xxxxxxxxx" })}
           <label className="reg-fld"><span>نوع الحساب</span>
             <select className="reg-in" value={values.role} onChange={(e) => set("role", e.target.value)}>
-              {(["owner", "company", "sales"] as const).map((value) => <option key={value} value={value}>{ROLE_LABELS[value]}</option>)}
+              {(["owner", "company", "sales", "broker"] as const).map((value) => <option key={value} value={value}>{ROLE_LABELS[value]}</option>)}
             </select>
           </label>
         </div>

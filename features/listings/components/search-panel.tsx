@@ -29,7 +29,20 @@ function Field({ label, children, icon: i }: { label: string; children: ReactNod
 const SIDE_FILTERS = ["minPrice", "rooms", "bathrooms", "amenity", "availability"] as const;
 
 // البحث بالـ URL: بيشتغل من السيرفر وينفع للـ SEO والمشاركة
-export function SearchPanel({ cities, phases, action = "/listings", ...filters }: ListingFilters & { cities: string[]; phases: string[]; action?: string }) {
+type SearchPanelProps = ListingFilters & {
+  cities?: string[];
+  phases?: string[];
+  action?: string;
+  hideLocationFilters?: boolean;
+};
+
+export function SearchPanel({
+  cities = [],
+  phases = [],
+  action = "/listings",
+  hideLocationFilters = false,
+  ...filters
+}: SearchPanelProps) {
   const { q, purpose, city, phase, type, maxPrice, checkIn, checkOut, guests } = filters;
   const types = filterValue("type", type);
   return (
@@ -39,18 +52,22 @@ export function SearchPanel({ cities, phases, action = "/listings", ...filters }
         <Field label="الوجهة" icon={ICONS.pin}>
           <input name="q" defaultValue={q} placeholder="منطقة أو اسم وحدة" aria-label="البحث" />
         </Field>
-        <Field label="المدينة" icon={ICONS.city}>
-          <select name="city" defaultValue={city ?? ""} aria-label="المدينة">
-            <option value="">كل المدن</option>
-            {cities.map((name) => <option key={name}>{name}</option>)}
-          </select>
-        </Field>
-        <Field label="المرحلة" icon={ICONS.phase}>
-          <select name="phase" defaultValue={phase ?? ""} aria-label="المرحلة">
-            <option value="">كل المراحل</option>
-            {phases.map((name) => <option key={name}>{name}</option>)}
-          </select>
-        </Field>
+        {!hideLocationFilters && (
+          <>
+            <Field label="المدينة" icon={ICONS.city}>
+              <select name="city" defaultValue={city ?? ""} aria-label="المدينة">
+                <option value="">كل المدن</option>
+                {cities.map((name) => <option key={name}>{name}</option>)}
+              </select>
+            </Field>
+            <Field label="المرحلة" icon={ICONS.phase}>
+              <select name="phase" defaultValue={phase ?? ""} aria-label="المرحلة">
+                <option value="">كل المراحل</option>
+                {phases.map((name) => <option key={name}>{name}</option>)}
+              </select>
+            </Field>
+          </>
+        )}
         <DateRangeField icon={ICONS.cal} defaultCheckIn={checkIn} defaultCheckOut={checkOut} />
         <Field label="الضيوف" icon={ICONS.user}>
           <input type="number" name="guests" min="1" max="100" defaultValue={guests} placeholder="عدد الأفراد" aria-label="عدد الأفراد" />

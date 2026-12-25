@@ -1,4 +1,5 @@
 "use client";
+import { isCreateOnly } from "@/features/auth/domain/roles";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState, type ChangeEvent } from "react";
@@ -29,12 +30,21 @@ export function AddUnitWizard() {
   const { user } = useAuth();
   const userId = user?.id ?? "guest";
   const locations = useLocations().query.data ?? [];
-  const unitOptions = useUnitOptions().query.data ?? [];
-  const mine = useMyListings().data ?? [];
+  const { query: unitOptionsQuery, create: createUnitOption } = useUnitOptions();
+  const unitOptions = unitOptionsQuery.data ?? [];
+  // السيلز بيضيف بس: مفيش نسخ من وحدات غيره ولا تعديل بعد الحفظ
+  const createOnly = isCreateOnly(user?.role);
+  const myListings = useMyListings().data ?? [];
+  const mine = createOnly ? [] : myListings;
   const { create, settings } = useListingMutations();
 
   const [d, setD] = useState<Draft>(() => blankDraft(""));
   const [why, setWhy] = useState("");
+  const [optionError, setOptionError] = useState("");
+  const [customService, setCustomService] = useState("");
+  const [customServicePrice, setCustomServicePrice] = useState("");
+  const [customServiceFree, setCustomServiceFree] = useState(true);
+  const [customRule, setCustomRule] = useState("");
   const [saved, setSaved] = useState<{ listing: Listing; warn?: string } | null>(null);
   const [busy, setBusy] = useState(false);
   const [uploading, setUploading] = useState(false);
@@ -51,7 +61,7 @@ export function AddUnitWizard() {
   const back = () => go(PREV[d.screen] ?? "intro");
   const exit = () => {
     if (d.photos.length && d.screen !== "done" && !window.confirm("الصور اللي ضفتها مش هتتحفظ. تخرج؟")) return;
-    router.push("/dashboard/listings");
+    router.push(createOnly ? "/dashboard/links" : "/dashboard/listings");
   };
 
   // ── الأماكن: كل الأماكن من المدينة ولتحت جوه المحافظة، ووحداتك الأول ──
@@ -358,6 +368,7 @@ export function AddUnitWizard() {
   } else if (d.screen === "feat") {
     const amenities = unitOptions.filter((o) => o.active && o.type === "amenity").map((o) => o.name);
     const services = unitOptions.filter((o) => o.active && o.type === "service").map((o) => ({ value: o.price ? `${o.name} | ${o.price}` : o.name, label: o.name, price: o.price }));
+    const rules = [...new Set([...RULE_CHIPS, ...unitOptions.filter((o) => o.active && o.type === "houseRule").map((o) => o.name)])];
     const custom = d.amenities.filter((a) => !amenities.some((x) => normalize(x) === normalize(a)));
     const toggle = (k: "amenities" | "services" | "rules", v: string) => set({ [k]: d[k].includes(v) ? d[k].filter((x) => x !== v) : [...d[k], v] } as Partial<Draft>);
     const commercial = d.usage === "commercial";
@@ -367,14 +378,63 @@ export function AddUnitWizard() {
       if (v && !d.amenities.some((a) => normalize(a) === normalize(v))) set({ amenities: [...d.amenities, v] });
       input.value = "";
     };
+    const addService = async () => {
+      const name = customService.trim();
+      if (!name) return;
+      setOptionError("");
+      try {
+        const option = await createUnitOption.mutateAsync({
+          type: "service",
+          name,
+          free: customServiceFree,
+          price: customServiceFree ? undefined : Number(customServicePrice),
+        });
+        const value = option.price ? `${option.name} | ${option.price}` : option.name;
+        setWhy("");
+        setD((current) => ({ ...current, services: current.services.includes(value) ? current.services : [...current.services, value] }));
+        setCustomService("");
+        setCustomServicePrice("");
+        setCustomServiceFree(true);
+      } catch (error) {
+        setOptionError(error instanceof Error ? error.message : "تعذر إضافة الخدمة");
+      }
+    };
+    const addRule = async () => {
+      const name = customRule.trim();
+      if (!name) return;
+      setOptionError("");
+      try {
+        const option = await createUnitOption.mutateAsync({ type: "houseRule", name });
+        setWhy("");
+        setD((current) => ({ ...current, rules: current.rules.includes(option.name) ? current.rules : [...current.rules, option.name] }));
+        setCustomRule("");
+      } catch (error) {
+        setOptionError(error instanceof Error ? error.message : "تعذر إضافة القاعدة");
+      }
+    };
     body = (
       <>
         {header}{progress}
         <div className="aw-body">
           <div className="aw-h"><h1>إيه اللي في الوحدة؟</h1><p>اختار اللي موجود بس. العملاء بيدوّروا بالحاجات دي على الموقع.</p></div>
           {amenities.length > 0 && <Section label="المميزات"><div className="aw-chips">{amenities.map((a) => <Chip key={a} on={d.amenities.includes(a)} onClick={() => toggle("amenities", a)}>{a}</Chip>)}</div></Section>}
-          {!commercial && services.length > 0 && <Section label="الخدمات" hint="اللي بسعر بيتحسب على العميل لو طلبها"><div className="aw-chips">{services.map((s) => <Chip key={s.value} on={d.services.includes(s.value)} onClick={() => toggle("services", s.value)}>{s.label}{s.price ? ` • ${formatPrice(s.price)}` : " • من غير رسوم"}</Chip>)}</div></Section>}
-          {!commercial && <Section label="القواعد"><div className="aw-chips">{RULE_CHIPS.map((r) => <Chip key={r} on={d.rules.includes(r)} onClick={() => toggle("rules", r)}>{r}</Chip>)}</div></Section>}
+          {!commercial && <Section label="الخدمات" hint="اللي بسعر بيتحسب على العميل لو طلبها">
+            {services.length > 0 && <div className="aw-chips">{services.map((s) => <Chip key={s.value} on={d.services.includes(s.value)} onClick={() => toggle("services", s.value)}>{s.label}{s.price ? ` • ${formatPrice(s.price)}` : " • من غير رسوم"}</Chip>)}</div>}
+            <div className="aw-addrow flex-wrap">
+              <input className="aw-in min-w-0 flex-1" maxLength={100} value={customService} placeholder="اكتب خدمة جديدة" onChange={(e) => setCustomService(e.target.value)} />
+              {!customServiceFree && <input className="aw-in min-w-0 flex-1" inputMode="numeric" dir="ltr" value={customServicePrice} placeholder="السعر بالجنيه" aria-label="سعر الخدمة بالجنيه" onChange={(e) => setCustomServicePrice(e.target.value.replace(/[^\d]/g, ""))} />}
+              <button type="button" className={`aw-sec-btn ${customServiceFree ? "on" : ""}`} aria-pressed={customServiceFree} onClick={() => setCustomServiceFree((free) => !free)}>{customServiceFree ? "من غير رسوم" : "بسعر"}</button>
+              <button type="button" className="aw-sec-btn" disabled={createUnitOption.isPending} onClick={addService}>{createUnitOption.isPending ? "لحظة..." : "ضيف"}</button>
+            </div>
+          </Section>}
+          {!commercial && <Section label="القواعد">
+            <div className="aw-chips">{rules.map((r) => <Chip key={r} on={d.rules.includes(r)} onClick={() => toggle("rules", r)}>{r}</Chip>)}</div>
+            <div className="aw-addrow flex-wrap">
+              <input className="aw-in min-w-0 flex-1" maxLength={100} value={customRule} placeholder="اكتب قاعدة جديدة" onChange={(e) => setCustomRule(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); void addRule(); } }} />
+              <button type="button" className="aw-sec-btn" disabled={createUnitOption.isPending} onClick={() => void addRule()}>{createUnitOption.isPending ? "لحظة..." : "ضيف"}</button>
+            </div>
+          </Section>}
+          {optionError && <p role="alert" className="text-sm text-destructive">{optionError}</p>}
           <Section label="حاجة تانية مميزة؟">
             {custom.length > 0 && <div className="aw-chips">{custom.map((c) => <span key={c} className="aw-chip on x"><bdi>{c}</bdi><button type="button" aria-label={`شيل ${c}`} onClick={() => toggle("amenities", c)}><Icon name="x" size={14} /></button></span>)}</div>}
             <div className="aw-addrow">
@@ -486,15 +546,16 @@ export function AddUnitWizard() {
               <span className="b"><b>{l.title}</b><span dir="ltr">{l.code}</span></span>
             </div>
           )}
-          <div className="aw-todo">
+          {!createOnly && <div className="aw-todo">
             <b>كمّل الوحدة <span className="aw-muted">مش لازم دلوقتي</span></b>
             {l && <Link href={`/dashboard/settings?unit=${l.id}`}>قواعد الحجز والعربون والدفع</Link>}
             {l && <Link href={`/dashboard/listings/${l.id}?tab=prices`}>أسعار المواسم والمناسبات</Link>}
             {l && <Link href={`/dashboard/listings/${l.id}?tab=calendar`}>التقويم والأيام المقفولة</Link>}
-          </div>
+          </div>}
+          {createOnly && <Tip>الإدارة هتراجع الوحدة، ولما توافق عليها هتلاقيها في «الوحدات واللينكات» تسوّقها بلينكك. أي تعديل عليها بيبقى من الإدارة.</Tip>}
           <div className="aw-done-actions">
             {l && !pending && <a className="aw-wa" href={`https://wa.me/?text=${encodeURIComponent(`${l.title}\n${publicUrl}`)}`} target="_blank" rel="noopener noreferrer"><Icon name="wa" size={18} />ابعتها على واتساب</a>}
-            {l && <Link className="aw-sec-btn" href={`/dashboard/listings/${l.id}`}>افتح صفحة الوحدة</Link>}
+            {l && !createOnly && <Link className="aw-sec-btn" href={`/dashboard/listings/${l.id}`}>افتح صفحة الوحدة</Link>}
             <button type="button" className="aw-next" onClick={() => { setSaved(null); setD({ ...blankDraft(generateUnitCode()), screen: "intro" }); setResume(null); }}>ضيف وحدة تانية</button>
           </div>
         </div>

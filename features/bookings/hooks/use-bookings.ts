@@ -5,6 +5,11 @@ import { bookingService } from "@/features/bookings/services/booking.service";
 import type { BookingStatus, BookingUpdateDto } from "@/features/bookings/types/booking.types";
 
 export const useBookings = () => useQuery({ queryKey: queryKeys.bookings, queryFn: bookingService.getAll });
+export const useBookingMarketers = (enabled: boolean) => useQuery({
+  queryKey: queryKeys.bookingMarketers,
+  queryFn: bookingService.getMarketers,
+  enabled,
+});
 
 export function useBookingStatus() {
   const client = useQueryClient();

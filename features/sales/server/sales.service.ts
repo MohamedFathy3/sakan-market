@@ -27,7 +27,7 @@ export class SalesService {
     const mine = (l: Listing) => (isSales(person.role) ? !!person.picks?.includes(l.id) : l.ownerId === person.id);
     if (!isSales(person.role) && !["owner", "company"].includes(person.role)) return null;
     const listings = (await publicListings()).filter(mine);
-    return { id: person.id, name: person.name, owner: !isSales(person.role), listings };
+    return { id: person.id, name: person.name, role: person.role, avatarUrl: person.avatarUrl, owner: !isSales(person.role), listings };
   }
 
   stats(sales: User): VisitStats {
@@ -47,7 +47,7 @@ export class SalesService {
   }
 
   pick(user: User, listingId: string, picked: boolean) {
-    if (picked && !this.access.visibleTo(user).some((l) => l.id === listingId)) throw HttpError.forbidden("الوحدة مش متاحة ليك");
+    if (picked && !this.access.marketableTo(user).some((l) => l.id === listingId)) throw HttpError.forbidden("الوحدة مش متاحة ليك");
     const stored = this.users.findById(user.id)!;
     const rest = (stored.picks ?? []).filter((id) => id !== listingId);
     stored.picks = picked ? [...rest, listingId] : rest;

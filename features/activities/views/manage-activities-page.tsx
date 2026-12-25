@@ -6,14 +6,15 @@ import { GenericForm } from "@/components/forms/generic-form";
 import { RoleOnly } from "@/features/auth/components/can";
 import { useAuth } from "@/features/auth/context/auth-context";
 import { useActivityMutations, useMyActivities } from "@/features/activities/hooks/use-activities";
-import { SELLERS } from "@/features/auth/domain/roles";
+import { CREATORS, isCreateOnly } from "@/features/auth/domain/roles";
 import { formatNumber } from "@/lib/number-format";
 import { matchesSearch } from "@/lib/text";
 import { formatPrice } from "@/lib/utils";
 import { activityFieldsFor, blankActivity } from "@/features/activities/config/activity-form";
 import { useLocations } from "@/features/locations/hooks";
-import { ACTIVITY_CATEGORIES, activitySchema } from "@/features/activities/schemas/activity.schema";
-import { CATEGORY_LABELS, UNIT_LABELS, type Activity, type ActivityCategory, type CreateActivityDto } from "@/features/activities/types/activity.types";
+import { activitySchema } from "@/features/activities/schemas/activity.schema";
+import { UNIT_LABELS, type Activity, type ActivityCategory, type CreateActivityDto } from "@/features/activities/types/activity.types";
+import { useActivityTypes } from "@/features/activity-types/hooks";
 import { STATUS_LABELS } from "@/features/listings/types/listing.types";
 
 type Show = "all" | "approved" | "pending" | "rejected" | "off";
@@ -22,8 +23,12 @@ type Show = "all" | "approved" | "pending" | "rejected" | "off";
 function Activities() {
   const { user } = useAuth();
   const admin = user?.role === "admin";
+  // السيلز بيضيف أنشطة بس: من غير تعديل ولا إيقاف ولا مسح
+  const createOnly = isCreateOnly(user?.role);
   const query = useMyActivities();
   const locations = useLocations().query.data ?? [];
+  const allTypes = useActivityTypes().query.data ?? [];
+  const types = allTypes.filter((t) => t.active).sort((x, y) => x.createdAt.localeCompare(y.createdAt));
   const { create, update, act, remove } = useActivityMutations();
   const [editing, setEditing] = useState<Activity | null>(null);
   const [open, setOpen] = useState(false);
@@ -66,10 +71,10 @@ function Activities() {
         const counts: Record<Exclude<Show, "all">, number> = { approved: 0, pending: 0, rejected: 0, off: 0 };
         all.forEach((a) => { counts[statusOf(a)]++; });
         const tabs: [Show, string, number][] = [["all", "الكل", all.length], ["approved", "منشورة", counts.approved], ["pending", "في المراجعة", counts.pending], ["rejected", "مرفوضة", counts.rejected], ["off", "موقوفة", counts.off]];
-        const cats = ACTIVITY_CATEGORIES.filter((c) => all.some((a) => a.category === c));
+        const cats = [...new Map(all.map((a) => [a.category, a.categoryName ?? a.category])).entries()];
         const rows = all.filter((a) =>
           (show === "all" || statusOf(a) === show) && (!category || a.category === category) &&
-          (!search.trim() || matchesSearch(search, [a.title, CATEGORY_LABELS[a.category], a.location, a.city, a.ownerName])));
+          (!search.trim() || matchesSearch(search, [a.title, a.categoryName, a.location, a.city, a.ownerName])));
 
         return (
           <div className="units">
@@ -79,7 +84,7 @@ function Activities() {
             </header>
 
             <nav className="units-tabs" aria-label="الأقسام">
-              <Link href="/dashboard/listings">الوحدات</Link>
+              <Link href={createOnly ? "/dashboard/links" : "/dashboard/listings"}>الوحدات</Link>
               <span className="on">خدمات وأنشطة {formatNumber(all.length)}</span>
             </nav>
 
@@ -93,11 +98,12 @@ function Activities() {
                   <button type="button" className="aw-ib" aria-label="اقفل الفورم" onClick={closeForm}>×</button>
                 </div>
                 <GenericForm
-                  key={`${editing?.id ?? "new"}-${version}-${locations.length}`}
+                  key={`${editing?.id ?? "new"}-${version}-${locations.length}-${types.length}`}
                   schema={activitySchema}
-                  fields={activityFieldsFor(locations)}
+                  // النوع القديم بتاع النشاط يفضل في القايمة حتى لو الأدمن وقفه
+                  fields={activityFieldsFor(locations, editing && !types.some((t) => t.id === editing.category) ? [...types, { id: editing.category, name: editing.categoryName ?? "نوع موقوف" }] : types)}
                   columns={2}
-                  defaultValues={editing ?? blankActivity}
+                  defaultValues={editing ?? { ...blankActivity, category: types[0]?.id ?? "" }}
                   submitLabel={editing ? "احفظ التعديل" : admin ? "نزّل النشاط" : "ابعته للمراجعة"}
                   onSubmit={submit}
                 />
@@ -115,7 +121,7 @@ function Activities() {
               {cats.length > 1 && (
                 <select className="act-cat" aria-label="نوع النشاط" value={category} onChange={(e) => setCategory(e.target.value as ActivityCategory | "")}>
                   <option value="">كل الأنواع</option>
-                  {cats.map((c) => <option key={c} value={c}>{CATEGORY_LABELS[c]}</option>)}
+                  {cats.map(([id, name]) => <option key={id} value={id}>{name}</option>)}
                 </select>
               )}
             </div>
@@ -139,7 +145,7 @@ function Activities() {
                       <div className="act-main">
                         <b>{a.title}</b>
                         <span className="act-meta">
-                          <em className="act-cat-tag">{CATEGORY_LABELS[a.category]}</em>
+                          <em className="act-cat-tag">{a.categoryName}</em>
                           <span>📍 {a.location}{a.city && a.city !== a.location ? `، ${a.city}` : ""}</span>
                           {admin && a.ownerName && <span>• {a.ownerName}</span>}
                         </span>
@@ -153,8 +159,8 @@ function Activities() {
                         <span className={`act-st st-${st}`}>{st === "off" ? "موقوف" : STATUS_LABELS[a.status]}</span>
                         {a.verified && <span className="act-verified">✓ موثّق</span>}
                       </div>
-                      <button type="button" role="switch" aria-checked={a.active} aria-label={`${a.title} ${a.active ? "شغال" : "موقوف"}`} className={`units-switch ${a.active ? "on" : ""}`} onClick={() => act.mutate({ id: a.id, active: !a.active })}><i /></button>
-                      <span className="units-menu-cell" ref={menu === a.id ? menuBox : undefined}>
+                      {!createOnly && <button type="button" role="switch" aria-checked={a.active} aria-label={`${a.title} ${a.active ? "شغال" : "موقوف"}`} className={`units-switch ${a.active ? "on" : ""}`} onClick={() => act.mutate({ id: a.id, active: !a.active })}><i /></button>}
+                      {!createOnly && <span className="units-menu-cell" ref={menu === a.id ? menuBox : undefined}>
                         <button type="button" className="units-dots" aria-label={`إجراءات ${a.title}`} aria-expanded={menu === a.id} onClick={() => setMenu(menu === a.id ? "" : a.id)}>⋮</button>
                         {menu === a.id && (
                           <div className="units-menu" role="menu">
@@ -166,7 +172,7 @@ function Activities() {
                             <button role="menuitem" type="button" className="danger" onClick={() => { setMenu(""); if (window.confirm(`تمسح «${a.title}»؟ ده مش بيرجع.`)) remove.mutate(a.id); }}>امسحه</button>
                           </div>
                         )}
-                      </span>
+                      </span>}
                     </article>
                   );
                 })}
@@ -181,7 +187,7 @@ function Activities() {
 
 export function ActivitiesPage() {
   return (
-    <RoleOnly roles={SELLERS}>
+    <RoleOnly roles={CREATORS}>
       <Activities />
     </RoleOnly>
   );

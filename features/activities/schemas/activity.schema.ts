@@ -1,6 +1,5 @@
 import { z } from "zod";
 
-export const ACTIVITY_CATEGORIES = ["banana", "jetski", "tube", "flyboard", "parasailing", "speedboat"] as const;
 export const PRICE_UNITS = ["person", "ride", "hour"] as const;
 
 const image = z
@@ -13,7 +12,7 @@ const place = z.string().trim().max(60).optional();
 export const activitySchema = z.object({
   title: z.string().trim().min(5, "العنوان قصير").max(120),
   description: z.string().trim().min(10, "الوصف قصير").max(1500),
-  category: z.enum(ACTIVITY_CATEGORIES),
+  category: z.string({ error: "اختار نوع النشاط" }).trim().min(1, "اختار نوع النشاط").max(60), // id نوع من «أنواع الأنشطة»
   location: z.string().trim().min(2, "اكتب اسم المكان واختاره من القايمة").max(80),
   // مسار المكان: المحافظة ← المدينة ← المنطقة ← القرية ← المرحلة (بيتملى من قايمة الأماكن)
   governorate: place,
@@ -50,7 +49,7 @@ const flag = z.preprocess((v) => first(v) === "1", z.boolean());
 const amount = z.preprocess((v) => Number(first(v)) || undefined, z.number().positive().optional());
 
 export const activityFiltersSchema = z.object({
-  category: z.preprocess(first, z.enum(ACTIVITY_CATEGORIES).optional()).catch(undefined),
+  category: z.preprocess(first, z.string().trim().max(60).optional()).catch(undefined),
   location: z.preprocess(toArray, z.array(z.string().max(60))),
   governorate: z.preprocess(toArray, z.array(z.string().max(60))),
   city: z.preprocess(toArray, z.array(z.string().max(60))),

@@ -8,6 +8,7 @@ export class ListingService {
   constructor(private readonly repository: ListingRepository) {}
 
   getMine() { return this.repository.findMine(); }
+  getMarket() { return this.repository.findMarket(); }
   getById(id: string) { return this.repository.findById(id); }
   create(dto: CreateListingDto) { return this.repository.create(dto); }
   update(id: string, dto: CreateListingDto) { return this.repository.update(id, dto); }

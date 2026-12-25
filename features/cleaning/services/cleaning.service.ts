@@ -1,8 +1,9 @@
 import { api } from "@/lib/api-client";
-import type { CleaningItem, CleaningReportDto } from "../types/cleaning.types";
+import type { CleanerHistoryEntry, CleaningItem, CleaningReportDto } from "../types/cleaning.types";
 
 export class CleaningService {
   getAll = () => api.get<CleaningItem[]>("/cleaning");
+  getHistory = () => api.get<CleanerHistoryEntry[]>("/cleaning/history");
   assign = (id: string, cleanerId: string | null) => api.patch<CleaningItem>(`/cleaning/${id}`, { cleanerId });
   request = (id: string, requested: boolean, tasks?: string[], notes?: string) => api.put<CleaningItem>(`/cleaning/${id}`, { requested, tasks, notes });
   done = (id: string, report: CleaningReportDto = { photos: [], checkedRules: [] }) => api.post<CleaningItem>(`/cleaning/${id}`, report);

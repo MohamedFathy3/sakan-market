@@ -102,7 +102,7 @@ export function MyListingsPage() {
                 <Link href="/dashboard/listings/new" className="units-new"><span aria-hidden>+</span> وحدة جديدة</Link>
               </header>
 
-              {(admin || role === "owner") && (
+              {(admin || role === "owner" || role === "broker") && (
                 <nav className="units-tabs" aria-label="الأقسام">
                   <span className="on">الوحدات {formatNumber(all.length)}</span>
                   <Link href="/dashboard/activities">خدمات وأنشطة</Link>

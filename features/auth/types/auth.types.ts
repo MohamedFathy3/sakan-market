@@ -1,4 +1,4 @@
-export const ROLES = ["admin", "company", "owner", "sales", "cleaner", "super_sales"] as const;
+export const ROLES = ["admin", "company", "owner", "sales", "cleaner", "super_sales", "broker"] as const;
 export type Role = (typeof ROLES)[number];
 
 export const ROLE_LABELS: Record<Role, string> = {
@@ -8,6 +8,7 @@ export const ROLE_LABELS: Record<Role, string> = {
   sales: "سيلز",
   cleaner: "منظف غرف",
   super_sales: "سوبر سيلز", // سيلز ومنظف في نفس الحساب
+  broker: "بروكر", // سيلز + بيضيف وحداته وأنشطته
 };
 
 export const IDENTITY_DOCS = ["front", "back", "selfie"] as const;
@@ -31,6 +32,7 @@ export interface User {
   phone: string;
   role: Role;
   picks?: string[]; // وحدات السيلز في بروفايله
+  avatarUrl?: string; // صورة المسوق اللي بتظهر للعملاء في صفحته (مش صورة البطاقة)
   companyId?: string; // السيلز اللي الشركة ضافته
   discount?: number; // نسبة خصم الشركة على كل الوحدات، الأدمن بس هو اللي بيحددها
   points?: number; // رصيد نقاط المالك (بيديها الأدمن) للتمييز

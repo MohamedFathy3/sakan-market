@@ -22,6 +22,7 @@ export class UnitOptionPolicy implements CrudPolicy<UnitOption, CreateUnitOption
   async validate(dto: CreateUnitOptionDto, current?: UnitOption): Promise<Violation | null> {
     const duplicate = (await this.items.findAll()).some((option) =>
       option.id !== current?.id &&
+      !option.ownerId &&
       option.type === dto.type &&
       option.name.toLocaleLowerCase() === dto.name.toLocaleLowerCase(),
     );

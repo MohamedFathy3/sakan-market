@@ -6,7 +6,6 @@ import { GenericForm } from "@/components/forms/generic-form";
 import { RoleOnly } from "@/features/auth/components/can";
 import { Card } from "@/components/ui/card";
 import { usePromos } from "@/features/promos/hooks/use-promos";
-import { SELLERS } from "@/features/auth/domain/roles";
 import { formatPrice } from "@/lib/utils";
 import { promoFields } from "@/features/promos/config/promo-form";
 import { promoSchema } from "@/features/promos/schemas/promo.schema";
@@ -39,7 +38,7 @@ function Promos() {
 
 export function PromosPage() {
   return (
-    <RoleOnly roles={SELLERS}>
+    <RoleOnly roles={["admin", "company"]}>
       <Promos />
     </RoleOnly>
   );

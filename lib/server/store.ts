@@ -1,7 +1,8 @@
 import "server-only";
 import { passwordHasher } from "@/features/auth/server/password-hasher";
-import { DEMO_PASSWORD, seedActivities, seedAreas, seedBanners, seedBookings, seedCities, seedListings, seedLocations, seedPromos, seedUnitOptions, seedUsers } from "@/mocks/seed";
+import { DEMO_PASSWORD, seedActivities, seedActivityTypes, seedAreas, seedBanners, seedBookings, seedCities, seedListings, seedLocations, seedPromos, seedUnitOptions, seedUsers } from "@/mocks/seed";
 import type { Activity } from "@/features/activities/types/activity.types";
+import type { ActivityType } from "@/features/activity-types/types/activity-type.types";
 import type { Area } from "@/features/areas/types/area.types";
 import type { City } from "@/features/cities/types/city.types";
 import type { LocationOption } from "@/features/locations/types/location.types";
@@ -24,6 +25,7 @@ const createStore = () => ({
   // سجل النقاط، وبيبدأ برصيد الداتا التجريبية
   pointsLog: seedUsers.filter((u) => u.points).map((u): PointsEntry => ({ id: `seed-${u.id}`, userId: u.id, amount: u.points!, balance: u.points!, reason: "رصيد بداية", byName: "النظام", at: "2026-12-01T10:00:00Z" })),
   activities: seedActivities.map((a): Activity => ({ ...a })),
+  activityTypes: seedActivityTypes.map((t): ActivityType => ({ ...t })),
   cities: seedCities.map((c): City => ({ ...c })),
   areas: seedAreas.map((a): Area => ({ ...a })),
   locations: seedLocations.map((location): LocationOption => ({ ...location })),
@@ -35,7 +37,7 @@ const createStore = () => ({
 });
 
 // لو شكل الداتا اتغير زود الرقم، عشان dev server ما يفضلش ماسك النسخة القديمة
-const STORE_VERSION = 24;
+const STORE_VERSION = 27;
 
 const globalStore = globalThis as unknown as { mockStore?: { version: number; data: ReturnType<typeof createStore> } };
 if (globalStore.mockStore?.version !== STORE_VERSION) globalStore.mockStore = { version: STORE_VERSION, data: createStore() };

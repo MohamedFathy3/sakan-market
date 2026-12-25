@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { controlClass, Input } from "@/components/ui/input";
 import { PricingCalculator } from "@/features/listings/domain/pricing-calculator";
@@ -7,21 +7,139 @@ import { PAY_METHODS } from "@/features/listings/schemas/listing.schema";
 import type { Listing } from "@/features/listings/types/listing.types";
 import { nightsBetween } from "@/lib/date";
 import { formatPrice } from "@/lib/utils";
-import { useManualBooking, useUpdateBooking } from "../hooks/use-bookings";
+import { useBookingMarketers, useManualBooking, useUpdateBooking } from "../hooks/use-bookings";
 import { BOOKING_SOURCES, bookingEditSchema, manualBookingSchema } from "../schemas/booking.schema";
 import { arabicNumber, formatDay } from "./month-calendar";
-import type { Booking } from "../types/booking.types";
+import type { Booking, BookingMarketer } from "../types/booking.types";
+import { ROLE_LABELS } from "@/features/auth/types/auth.types";
+import { matchesSearch } from "@/lib/text";
 
 export interface BookingDraft { listingId: string; checkIn: string; checkOut: string }
 
 const num = (value: string) => (value === "" ? undefined : Number(value));
+const DEFAULT_MARKETER_AVATAR = "/young-bearded-man-with-striped-shirt_273609-5677.avif";
+
+function MarketerSelect({ marketers, value, disabled, onChange }: {
+  marketers: BookingMarketer[];
+  value: string;
+  disabled: boolean;
+  onChange: (value: string) => void;
+}) {
+  const root = useRef<HTMLDivElement>(null);
+  const listId = useId();
+  const [open, setOpen] = useState(false);
+  const [search, setSearch] = useState("");
+  const selected = marketers.find((person) => person.id === value);
+  const results = marketers.filter((person) => matchesSearch(search, [person.name, person.phone, ROLE_LABELS[person.role]]));
+  const sales = results.filter((person) => person.role === "sales" || person.role === "super_sales");
+  const brokers = results.filter((person) => person.role === "broker");
+
+  useEffect(() => {
+    if (!open) return;
+    const closeOutside = (event: PointerEvent) => {
+      if (!root.current?.contains(event.target as Node)) {
+        setOpen(false);
+        setSearch("");
+      }
+    };
+    document.addEventListener("pointerdown", closeOutside);
+    return () => document.removeEventListener("pointerdown", closeOutside);
+  }, [open]);
+
+  const choose = (id: string) => {
+    onChange(id);
+    setOpen(false);
+    setSearch("");
+  };
+
+  const label = (person: BookingMarketer) => person.name;
+  const avatar = (person: BookingMarketer) => person.avatarUrl || DEFAULT_MARKETER_AVATAR;
+
+  return (
+    <div ref={root} className="marketer-select" onBlur={(event) => {
+      const nextTarget = event.relatedTarget;
+      if (!(nextTarget instanceof Node) || !root.current?.contains(nextTarget)) {
+        setOpen(false);
+        setSearch("");
+      }
+    }}>
+      <input
+        type="search"
+        className={controlClass}
+        role="combobox"
+        aria-label="المسوق"
+        aria-autocomplete="list"
+        aria-expanded={open}
+        aria-controls={listId}
+        autoComplete="off"
+        placeholder="ابحث واختر سيلز أو بروكر"
+        value={open ? search : selected ? label(selected) : ""}
+        disabled={disabled}
+        onFocus={() => { setSearch(""); setOpen(true); }}
+        onChange={(event) => { setSearch(event.target.value); setOpen(true); }}
+        onKeyDown={(event) => {
+          if (event.key === "Escape") {
+            setOpen(false);
+            setSearch("");
+          } else if (event.key === "ArrowDown") {
+            setOpen(true);
+          }
+        }}
+      />
+      {selected && !open && (
+        <div className="marketer-select-selected">
+          <img src={avatar(selected)} alt="" />
+          <span>
+            <b>{label(selected)} — {ROLE_LABELS[selected.role]}</b>
+            <small dir="ltr">{selected.phone}</small>
+          </span>
+        </div>
+      )}
+      {open && (
+        <div id={listId} className="marketer-select-list" role="listbox" aria-label="المسوقون">
+          <button type="button" className="marketer-select-option" role="option" aria-selected={!value} onClick={() => choose("")}>بدون مسوق</button>
+          {sales.length > 0 && (
+            <div role="group" aria-label="سيلز">
+              <p className="marketer-select-group">سيلز</p>
+              {sales.map((person) => (
+                <button key={person.id} type="button" className="marketer-select-option" role="option" aria-selected={value === person.id} onClick={() => choose(person.id)}>
+                  <img className="marketer-select-avatar" src={avatar(person)} alt="" />
+                  <span className="marketer-select-details">
+                    <b>{label(person)} — {ROLE_LABELS[person.role]}</b>
+                    <small dir="ltr">{person.phone}</small>
+                  </span>
+                </button>
+              ))}
+            </div>
+          )}
+          {brokers.length > 0 && (
+            <div role="group" aria-label="بروكرز">
+              <p className="marketer-select-group">بروكرز</p>
+              {brokers.map((person) => (
+                <button key={person.id} type="button" className="marketer-select-option" role="option" aria-selected={value === person.id} onClick={() => choose(person.id)}>
+                  <img className="marketer-select-avatar" src={avatar(person)} alt="" />
+                  <span className="marketer-select-details">
+                    <b>{label(person)} — {ROLE_LABELS[person.role]}</b>
+                    <small dir="ltr">{person.phone}</small>
+                  </span>
+                </button>
+              ))}
+            </div>
+          )}
+          {results.length === 0 && <p className="marketer-select-empty">مفيش نتائج مطابقة</p>}
+        </div>
+      )}
+    </div>
+  );
+}
 
 // تسجيل حجز من لوحة التحكم: السعر بيتحسب من أسعار الوحدة وينفع يتعدل
 export function ManualBookingDialog({ listings, draft, booking, onClose }: { listings: Listing[]; draft: BookingDraft | null; booking?: Booking | null; onClose: () => void }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const create = useManualBooking();
   const update = useUpdateBooking();
-  const [form, setForm] = useState({ listingId: "", checkIn: "", checkOut: "", name: "", phone: "", total: "", status: "new" as Booking["status"], adults: "", children: "", insurance: "", paid: "", payMethod: "", source: "واتساب", notes: "" });
+  const marketersQuery = useBookingMarketers(!!draft && !booking);
+  const [form, setForm] = useState({ listingId: "", checkIn: "", checkOut: "", name: "", referrerId: "", phone: "", total: "", status: "new" as Booking["status"], adults: "", children: "", insurance: "", paid: "", payMethod: "", source: "واتساب", notes: "" });
   const [totalTouched, setTotalTouched] = useState(false);
   const [error, setError] = useState("");
 
@@ -33,14 +151,14 @@ export function ManualBookingDialog({ listings, draft, booking, onClose }: { lis
         : booking.source ? "أخرى" : "الموقع";
       setForm({
         listingId: booking.listingId, checkIn: booking.checkIn, checkOut: booking.checkOut, name: booking.name,
-        phone: booking.phone, total: String(booking.total), status: booking.status,
+        referrerId: booking.referrerId ?? "", phone: booking.phone, total: String(booking.total), status: booking.status,
         adults: String(booking.adults ?? booking.guests ?? ""), children: String(booking.children ?? ""),
         insurance: String(booking.insurance ?? ""), paid: String(booking.paid ?? ""),
         payMethod: booking.payMethod ?? "", source, notes: booking.notes ?? "",
       });
       setTotalTouched(true);
     } else {
-      setForm((f) => ({ ...f, ...draft!, name: "", phone: "", total: "", status: "new", adults: "", children: "", insurance: "", paid: "", payMethod: "", notes: "" }));
+      setForm((f) => ({ ...f, ...draft!, name: "", referrerId: "", phone: "", total: "", status: "new", adults: "", children: "", insurance: "", paid: "", payMethod: "", notes: "" }));
       setTotalTouched(false);
     }
     setError("");
@@ -55,10 +173,11 @@ export function ManualBookingDialog({ listings, draft, booking, onClose }: { lis
   const quote = listing && nights ? new PricingCalculator(listing).quote(form.checkIn, form.checkOut).total : 0;
   const total = totalTouched ? form.total : quote ? String(quote) : "";
   const remaining = (Number(total) || 0) - (Number(form.paid) || 0);
+  const marketers = marketersQuery.data ?? [];
   const set = (key: keyof typeof form, value: string) => { setError(""); setForm((f) => ({ ...f, [key]: value })); };
 
   const values = {
-      listingId: form.listingId, name: form.name, phone: form.phone, checkIn: form.checkIn, checkOut: form.checkOut,
+      listingId: form.listingId, name: form.name, referrerId: form.referrerId || undefined, phone: form.phone, checkIn: form.checkIn, checkOut: form.checkOut,
       total: num(total), status: form.status, adults: num(form.adults), children: num(form.children),
       insurance: num(form.insurance), paid: num(form.paid), payMethod: form.payMethod, source: form.source, notes: form.notes,
   };
@@ -105,6 +224,12 @@ export function ManualBookingDialog({ listings, draft, booking, onClose }: { lis
           <label className="field">المغادرة<Input type="date" value={form.checkOut} onChange={(e) => set("checkOut", e.target.value)} /></label>
           {nights > 0 && <p className="col-span-full text-sm font-bold text-primary">{formatDay(form.checkIn, { weekday: "long", day: "numeric", month: "long" })} ← {formatDay(form.checkOut, { weekday: "long", day: "numeric", month: "long" })} • {arabicNumber(nights)} ليالي</p>}
           <label className="field">اسم الضيف / العميل<Input value={form.name} placeholder="مثال: أحمد محمد" onChange={(e) => set("name", e.target.value)} /></label>
+          {!booking && <div className="field">
+            <span>المسوق (اختياري)</span>
+            <MarketerSelect marketers={marketers} value={form.referrerId} onChange={(value) => set("referrerId", value)} disabled={marketersQuery.isLoading || marketersQuery.isError} />
+            {marketersQuery.isLoading && <small className="text-muted">جاري تحميل المسوقين...</small>}
+            {marketersQuery.isError && <small role="alert" className="text-destructive">{marketersQuery.error.message}</small>}
+          </div>}
           <label className="field">رقم الواتساب (اختياري)<Input type="tel" dir="ltr" value={form.phone} placeholder="01xxxxxxxxx" onChange={(e) => set("phone", e.target.value)} /></label>
           <label className="field col-span-full">السعر الإجمالي (جنيه)
             <Input type="number" min="0" value={total} onChange={(e) => { setTotalTouched(true); set("total", e.target.value); }} />

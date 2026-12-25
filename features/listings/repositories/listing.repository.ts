@@ -16,4 +16,5 @@ export interface ListingWriter {
 
 export interface ListingRepository extends ListingReader, ListingWriter {
   findMine(): Promise<Listing[]>;
+  findMarket(): Promise<Listing[]>; // الوحدات اللي السيلز بيسوّقها
 }

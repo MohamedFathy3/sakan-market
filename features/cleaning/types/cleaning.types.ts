@@ -32,9 +32,24 @@ export interface CleaningReport {
   photos: string[];
 }
 
+export interface CleanerHistoryEntry {
+  id: string;
+  listingId: string;
+  code: string;
+  city: string;
+  at: string;
+  requestedAt?: string;
+  requestNotes?: string;
+  tasks: string[];
+  checkedRules: string[];
+  notes?: string;
+  photos: string[];
+}
+
 export interface CleaningItem {
   id: string; // نفس رقم الوحدة، للجداول
   listingId: string;
+  code: string;
   title: string;
   city: string;
   rooms: number;

@@ -1,3 +1,4 @@
+import type { ActivityType } from "@/features/activity-types/types/activity-type.types";
 import type { Role } from "@/features/auth/types/auth.types";
 import type { Booking } from "@/features/bookings/types/booking.types";
 import type { Activity } from "@/features/activities/types/activity.types";
@@ -17,6 +18,7 @@ export const seedUsers: { id: string; name: string; email: string; phone: string
   { id: "u4", name: "سيلز تجريبي", email: "sales@demo.test", phone: "01000000004", role: "sales", companyId: "u2" },
   { id: "u5", name: "منظف تجريبي", email: "cleaner@demo.test", phone: "01000000005", role: "cleaner" },
   { id: "u6", name: "سوبر سيلز تجريبي", email: "super@demo.test", phone: "01000000006", role: "super_sales" },
+  { id: "u7", name: "بروكر تجريبي", email: "broker@demo.test", phone: "01000000007", role: "broker" },
 ];
 
 const base = { status: "approved" as const, createdAt: "2026-12-01T10:00:00Z" };
@@ -164,6 +166,11 @@ seedListings.forEach((listing) => {
 });
 // لوائح تنظيف عامة لأي وحدة ما اتختارلهاش بنود
 ["تنظيف الحمامات", "مسح الأرضيات", "تفضية الزبالة"].forEach((value) => addSeedOption("cleaningRule", value));
+
+// أنواع الأنشطة الأولى، والأدمن بيزوّد عليها من «أنواع الأنشطة»
+export const seedActivityTypes: ActivityType[] = [
+  ["banana", "بنانا بوت"], ["jetski", "جت سكي"], ["tube", "كريزي إيت وتيوب"], ["flyboard", "فلاي بورد"], ["parasailing", "باراسيلينج"], ["speedboat", "سبيد بوت"],
+].map(([id, name]) => ({ id, name, active: true, createdAt: "2026-01-01T00:00:00Z" }));
 
 export const seedUnitOptions: UnitOption[] = [...seedOptionValues.values()].map((option, index) => ({
   ...option,

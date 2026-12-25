@@ -23,7 +23,7 @@ export function HomePage({ listings }: { listings: Listing[] }) {
     <SiteShell>
       <Hero />
 
-      <div className="wrap search-wrap"><SearchPanel cities={[...new Set(listings.map((l) => l.city))]} phases={[...new Set(listings.flatMap((l) => (l.phase ? [l.phase] : [])))]} /></div>
+      <div className="wrap search-wrap"><SearchPanel hideLocationFilters /></div>
 
       <BannerStrip placement="home" />
 

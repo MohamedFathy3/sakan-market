@@ -5,6 +5,7 @@ import type { Repository } from "@/lib/server/crud/repository";
 import { HttpError } from "@/lib/server/errors";
 import type { ApiResponse } from "@/types/api";
 import type { LocationOption } from "@/features/locations/types/location.types";
+import type { ActivityType } from "@/features/activity-types/types/activity-type.types";
 import { ActivityFilter, type PlacePath } from "../domain/activity-filter";
 import type { Activity, ActivityAction, ActivityFilters, CreateActivityDto } from "../types/activity.types";
 
@@ -16,10 +17,25 @@ export class ActivityService {
     private readonly activities: Repository<Activity>,
     private readonly remoteUrl?: string,
     private readonly locations: () => LocationOption[] = () => [],
+    private readonly types: () => ActivityType[] = () => [],
   ) {}
 
+  // اسم النوع بيتجاب من «أنواع الأنشطة» عشان لو الأدمن غيّر الاسم يتغير في كل حتة
+  private named = (a: Activity): Activity => ({ ...a, categoryName: this.types().find((t) => t.id === a.category)?.name ?? "نشاط" });
+
+  // النوع لازم يكون موجود ومفعّل. في التعديل مسموح يفضل على نوعه القديم حتى لو اتوقف
+  private checkType(category: string, current?: string) {
+    const type = this.types().find((t) => t.id === category);
+    if (!type || (!type.active && category !== current)) throw HttpError.invalid("اختار نوع نشاط من القايمة");
+  }
+
+  // الأنواع اللي تظهر في فلاتر صفحة الأنشطة
+  activeTypes() {
+    return this.types().filter((t) => t.active).sort((x, y) => x.createdAt.localeCompare(y.createdAt));
+  }
+
   async listPublic(filters: Partial<ActivityFilters> = {}) {
-    return new ActivityFilter(filters, this.placePath).apply((await this.source()).filter(ActivityFilter.isPublic).map((a) => this.withPlace(a)));
+    return new ActivityFilter(filters, this.placePath).apply((await this.source()).filter(ActivityFilter.isPublic).map((a) => this.named(this.withPlace(a))));
   }
 
   // مسار أي مكان بالاسم والمستوى: المحافظة والمدينة اللي هو جواهم
@@ -43,28 +59,30 @@ export class ActivityService {
   }
 
   async listMine(user: User) {
-    return (await this.activities.findAll()).filter((a) => isAdmin(user) || a.ownerId === user.id);
+    return (await this.activities.findAll()).filter((a) => isAdmin(user) || a.ownerId === user.id).map(this.named);
   }
 
   async get(id: string, viewer: User | null) {
     const activity = await this.activities.findById(id);
     const canSee = activity && (ActivityFilter.isPublic(activity) || (viewer && (isAdmin(viewer) || viewer.id === activity.ownerId)));
     if (!activity || !canSee) throw HttpError.notFound("النشاط مش موجود");
-    return activity;
+    return this.named(activity);
   }
 
-  create(user: User, dto: CreateActivityDto) {
-    return this.activities.add({
+  async create(user: User, dto: CreateActivityDto) {
+    this.checkType(dto.category);
+    return this.named(await this.activities.add({
       ...dto, id: randomUUID(), ownerId: user.id, ownerName: user.name, active: true, verified: false,
       status: isAdmin(user) ? "approved" : "pending", createdAt: new Date().toISOString(),
-    });
+    }));
   }
 
   async update(user: User, id: string, dto: CreateActivityDto) {
-    await this.owned(user, id);
+    const current = await this.owned(user, id);
+    this.checkType(dto.category, current.category);
     // أي تعديل من غير الأدمن يتراجع تاني
     const review = isAdmin(user) ? {} : { status: "pending" as const, verified: false };
-    return this.activities.update(id, { maxPeople: undefined, governorate: undefined, city: undefined, zone: undefined, village: undefined, phase: undefined, ...dto, ...review });
+    return this.named(await this.activities.update(id, { maxPeople: undefined, governorate: undefined, city: undefined, zone: undefined, village: undefined, phase: undefined, ...dto, ...review }));
   }
 
   async act(user: User, id: string, action: ActivityAction) {

@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { Icon } from "@/features/listings/components/property-card";
 import { formatPrice } from "@/lib/utils";
-import { CATEGORY_ART, CATEGORY_LABELS, UNIT_LABELS, type Activity } from "@/features/activities/types/activity.types";
+import { categoryArt, UNIT_LABELS, type Activity } from "@/features/activities/types/activity.types";
 import { siteConfig } from "@/config/site";
 
 const phoneIcon = "M5 4h4l2 5-2.500 1.500a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2Z";
@@ -19,7 +19,7 @@ export function ActivityCard({ activity: a }: { activity: Activity }) {
   return (
     <article className="activity-card">
       <Link href={detailsHref} className="activity-photo" aria-label={`تفاصيل ${a.title}`}>
-        <img src={a.imageUrl || CATEGORY_ART[a.category]} alt={a.title} loading="lazy" />
+        <img src={a.imageUrl || categoryArt(a.category)} alt={a.title} loading="lazy" />
         <span className="activity-badges">
           {a.verified && <b>مشغّل موثّق</b>}
           {a.featured && <b className="is-gold">مميز</b>}
@@ -27,7 +27,7 @@ export function ActivityCard({ activity: a }: { activity: Activity }) {
       </Link>
       <div className="activity-body">
         <div>
-          <small className="activity-cat">{CATEGORY_LABELS[a.category]}</small>
+          <small className="activity-cat">{a.categoryName}</small>
           <h2><Link href={detailsHref}>{a.title}</Link></h2>
           <p className="activity-place"><Icon name="pin" /> {a.location}{a.city && a.city !== a.location ? `، ${a.city}` : ""}</p>
           <p className="activity-facts">{facts.join(" • ")}</p>

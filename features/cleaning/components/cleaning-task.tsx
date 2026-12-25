@@ -18,6 +18,7 @@ export function CleaningTask({ item }: { item: CleaningItem }) {
   const [notes, setNotes] = useState("");
   const [photos, setPhotos] = useState("");
   const [message, setMessage] = useState("");
+  const [expanded, setExpanded] = useState(false);
   const rules = item.cleaningRules;
   const count = rules.filter((rule) => checked.includes(rule)).length;
   const complete = count === rules.length;
@@ -58,49 +59,67 @@ export function CleaningTask({ item }: { item: CleaningItem }) {
   };
 
   return (
-    <article className={`clean-task ${item.requestedAt ? "is-requested" : ""}`}>
-      <header>
-        <div>
-          <h2>{item.title}</h2>
-          <p>{item.city} • {formatNumber(item.rooms)} غرف • {formatNumber(item.bathrooms)} حمام • {formatNumber(item.area)} م²</p>
-        </div>
-        {item.requestedAt
-          ? <span className="status status-pending">مطلوب تنظيف من {formatDateTime(item.requestedAt)}</span>
-          : item.lastCleanedAt ? <span className="status status-approved">آخر تنظيف {formatDateTime(item.lastCleanedAt)}</span> : <span className="status status-pending">لسه ما اتنضفتش</span>}
+    <article className={`clean-task ${item.requestedAt ? "is-requested" : ""} ${expanded ? "is-expanded" : ""}`}>
+      <header className="clean-task-head">
+        <button
+          type="button"
+          className="clean-task-summary"
+          aria-expanded={expanded}
+          aria-label={`${expanded ? "إخفاء" : "عرض"} تفاصيل الوحدة ${item.code} ${item.title}`}
+          onClick={() => setExpanded((open) => !open)}
+        >
+          <span className="clean-task-identity">
+            <span className="clean-task-code">كود الوحدة <bdi>{item.code}</bdi></span>
+            <strong className="clean-task-name">{item.title}</strong>
+            <span className="clean-task-meta">{item.city} • {formatNumber(item.rooms)} غرف • {formatNumber(item.bathrooms)} حمام • {formatNumber(item.area)} م²</span>
+          </span>
+          <span className="clean-task-summary-side">
+            {item.requestedAt
+              ? <span className="status status-pending">مطلوب تنظيف</span>
+              : item.lastCleanedAt ? <span className="status status-approved">اتنضفت قبل كده</span> : <span className="status status-pending">لسه ما اتنضفتش</span>}
+            <span className="clean-task-chevron" aria-hidden>{expanded ? "−" : "+"}</span>
+          </span>
+        </button>
       </header>
 
-      {item.requestNotes && <p className="report-notes">ملاحظة من الإدارة: {item.requestNotes}</p>}
-      <div className="clean-progress" aria-hidden><span style={{ width: `${rules.length ? (count / rules.length) * 100 : 100}%` }} /></div>
-      <fieldset className="clean-checklist">
-        <legend>بنود التنظيف ({formatNumber(count)} من {formatNumber(rules.length)}){item.customTasks ? <small> • اختارها الأدمن للأمر ده</small> : item.defaultRules && <small> • من لوائح التنظيف العامة</small>}</legend>
-        {rules.map((rule) => (
-          <label key={rule} className={checked.includes(rule) ? "is-done" : ""}>
-            <input type="checkbox" checked={checked.includes(rule)} disabled={done.isPending} onChange={(e) => toggle(rule, e.target.checked)} />
-            <span>{rule}</span>
-          </label>
-        ))}
-      </fieldset>
+      {expanded && (
+        <div className="clean-task-details">
+          {item.requestedAt && <p className="report-meta">وقت طلب التنظيف: {formatDateTime(item.requestedAt)}</p>}
+          {item.lastCleanedAt && <p className="report-meta">آخر تنظيف: {formatDateTime(item.lastCleanedAt)}{item.lastCleanedBy ? ` • ${item.lastCleanedBy}` : ""}</p>}
+          {item.requestNotes && <p className="report-notes">ملاحظة من الإدارة: {item.requestNotes}</p>}
+          <div className="clean-progress" aria-hidden><span style={{ width: `${rules.length ? (count / rules.length) * 100 : 100}%` }} /></div>
+          <fieldset className="clean-checklist">
+            <legend>بنود التنظيف ({formatNumber(count)} من {formatNumber(rules.length)}){item.customTasks ? <small> • اختارها الأدمن للأمر ده</small> : item.defaultRules && <small> • من لوائح التنظيف العامة</small>}</legend>
+            {rules.map((rule) => (
+              <label key={rule} className={checked.includes(rule) ? "is-done" : ""}>
+                <input type="checkbox" checked={checked.includes(rule)} disabled={done.isPending} onChange={(e) => toggle(rule, e.target.checked)} />
+                <span>{rule}</span>
+              </label>
+            ))}
+          </fieldset>
 
-      {item.insuranceDue && (
-        <div className="clean-block is-insurance">
-          <h3>تأمين الضيف</h3>
-          <p>{item.insuranceDue.guest} • خرج {formatDate(item.insuranceDue.checkOut)} • <b>{formatPrice(item.insuranceDue.amount)}</b></p>
-          <Button type="button" variant="outline" disabled={returnInsurance.isPending} onClick={giveInsuranceBack}>رد التأمين</Button>
+          {item.insuranceDue && (
+            <div className="clean-block is-insurance">
+              <h3>تأمين الضيف</h3>
+              <p>{item.insuranceDue.guest} • خرج {formatDate(item.insuranceDue.checkOut)} • <b>{formatPrice(item.insuranceDue.amount)}</b></p>
+              <Button type="button" variant="outline" disabled={returnInsurance.isPending} onClick={giveInsuranceBack}>رد التأمين</Button>
+            </div>
+          )}
+
+          <details className="clean-extra">
+            <summary>ملاحظات وصور (لو فيه كسر أو نقص)</summary>
+            <label className="field">ملاحظات
+              <textarea className="photo-notes" rows={3} maxLength={500} value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="أي ملاحظة: كسر، نقص، تلف..." />
+            </label>
+            <PhotoPicker id={`clean-${item.listingId}`} value={photos} onChange={setPhotos} />
+          </details>
+
+          <Button type="button" className="w-full" disabled={done.isPending || !complete} onClick={finish}>
+            {complete ? "تم التنظيف ✓" : `فاضل ${formatNumber(rules.length - count)} بنود`}
+          </Button>
+          {message && <p role="status" className="text-sm font-bold">{message}</p>}
         </div>
       )}
-
-      <details className="clean-extra">
-        <summary>ملاحظات وصور (لو فيه كسر أو نقص)</summary>
-        <label className="field">ملاحظات
-          <textarea className="photo-notes" rows={3} maxLength={500} value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="أي ملاحظة: كسر، نقص، تلف..." />
-        </label>
-        <PhotoPicker id={`clean-${item.listingId}`} value={photos} onChange={setPhotos} />
-      </details>
-
-      <Button type="button" className="w-full" disabled={done.isPending || !complete} onClick={finish}>
-        {complete ? "تم التنظيف ✓" : `فاضل ${formatNumber(rules.length - count)} بنود`}
-      </Button>
-      {message && <p role="status" className="text-sm font-bold">{message}</p>}
     </article>
   );
 }

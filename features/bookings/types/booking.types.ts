@@ -36,6 +36,14 @@ export interface Booking {
   createdAt: string;
 }
 
+export interface BookingMarketer {
+  id: string;
+  name: string;
+  phone: string;
+  avatarUrl?: string;
+  role: "sales" | "super_sales" | "broker";
+}
+
 export type DateRange = Pick<Booking, "checkIn" | "checkOut">;
 
 export const BOOKING_LABELS: Record<BookingStatus, string> = { new: "طلب جديد", confirmed: "مؤكد", cancelled: "ملغي" };

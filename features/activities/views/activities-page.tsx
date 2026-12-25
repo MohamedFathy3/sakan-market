@@ -5,9 +5,9 @@ import { PageBanner } from "@/components/page-banner";
 import { SiteShell } from "@/components/site-shell";
 import { activityService } from "@/features/activities/server";
 import { coversPlace } from "@/features/activities/domain/activity-filter";
-import { ACTIVITY_CATEGORIES, activityFiltersSchema, PRICE_UNITS } from "@/features/activities/schemas/activity.schema";
+import { activityFiltersSchema, PRICE_UNITS } from "@/features/activities/schemas/activity.schema";
 import {
-  CATEGORY_LABELS, DURATION_LABELS, SORT_LABELS, UNIT_FILTER_LABELS,
+  DURATION_LABELS, SORT_LABELS, UNIT_FILTER_LABELS,
   type ActivityCategory, type DurationBucket,
 } from "@/features/activities/types/activity.types";
 
@@ -21,6 +21,8 @@ export async function ActivitiesPage({ searchParams }: Props) {
   const { category } = filters;
   const all = await activityService.listPublic();
   const list = await activityService.listPublic(filters);
+  // أنواع الأنشطة اللي عليها أنشطة منشورة (+ المختار حالياً)
+  const types = activityService.activeTypes().filter((t) => t.id === category || all.some((a) => a.category === t.id));
   // فلاتر المكان بالترتيب، وكل مستوى بيعرض بس اللي جوه المختار في اللي فوقه
   const LEVELS = [["governorate", "المحافظة"], ["city", "المدينة"], ["zone", "المنطقة"], ["village", "القرية"], ["phase", "المرحلة"]] as const;
   const placeFilters = LEVELS.map(([level, label], index) => {
@@ -48,7 +50,7 @@ export async function ActivitiesPage({ searchParams }: Props) {
         <section className="wrap activity-page">
           <nav className="activity-chips" aria-label="نوع النشاط">
             <Link href={chip()} aria-current={!category ? "page" : undefined}>كل الأنشطة</Link>
-            {ACTIVITY_CATEGORIES.map((c) => <Link key={c} href={chip(c)} aria-current={category === c ? "page" : undefined}>{CATEGORY_LABELS[c]}</Link>)}
+            {types.map((t) => <Link key={t.id} href={chip(t.id)} aria-current={category === t.id ? "page" : undefined}>{t.name}</Link>)}
           </nav>
 
           <div className="activity-layout">

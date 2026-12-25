@@ -28,7 +28,7 @@ export class OverviewStats {
     const { number, price } = this.fmt;
     const done = this.stats.confirmed;
     if (this.isSales) {
-      return [["زيارات من لينكك", number(this.visits)], ["حجوزات من لينكك", number(this.stats.count)], ["المؤكد منها", number(done.count)],
+      return [["زيارات من لينكك", number(this.visits)], ["حجوزات  ", number(this.stats.count)], ["الحجوزات المؤكدة", number(done.count)],
         ["عمولة مستحقة", price(done.commissionByPayment(false))], ["عمولة اتدفعت", price(done.commissionByPayment(true))]];
     }
     const cards: StatCard[] = [["الأرباح (الحجوزات المؤكدة)", price(done.revenue)], ["الوحدات", number(this.listings.length)], ["طلبات جديدة", number(this.stats.withStatus("new"))], ["العملاء", number(this.stats.customers)]];

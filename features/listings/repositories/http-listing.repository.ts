@@ -11,6 +11,7 @@ export class HttpListingRepository extends BaseService<Listing, CreateListingDto
 
   findAll() { return this.getAll(); }
   findMine() { return this.getAll({ scope: "mine" }); }
+  findMarket() { return this.getAll({ scope: "market" }); }
   async findById(id: string) { return this.getById(id); }
   moderate(id: string, changes: Moderation) { return api.patch<Listing>(`${this.endpoint}/${id}`, changes); }
   saveSettings(id: string, changes: ListingSettings) { return api.patch<Listing>(`${this.endpoint}/${id}/settings`, changes); }

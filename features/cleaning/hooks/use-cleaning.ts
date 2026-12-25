@@ -5,6 +5,7 @@ import type { CleaningReportDto } from "../types/cleaning.types";
 import { cleaningService } from "@/features/cleaning/services/cleaning.service";
 
 export const useCleaning = () => useQuery({ queryKey: queryKeys.cleaning, queryFn: cleaningService.getAll });
+export const useCleanerHistory = () => useQuery({ queryKey: queryKeys.cleaningHistory, queryFn: cleaningService.getHistory });
 
 export function useCleaningMutations() {
   const client = useQueryClient();

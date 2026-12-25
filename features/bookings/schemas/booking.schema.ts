@@ -22,6 +22,7 @@ export const manualBookingSchema = z
     listingId: z.string().min(1, "اختار الوحدة"),
     name: z.string().trim().min(2, "اكتب اسم الضيف").max(60),
     phone: z.string().regex(/^01[0125]\d{8}$/, "رقم موبايل مصري غير صحيح").or(z.literal("")).optional(),
+    referrerId: z.string().max(60).optional(),
     checkIn: z.iso.date(),
     checkOut: z.iso.date(),
     total: z.number({ error: "اكتب السعر الإجمالي" }).min(0).max(1_000_000_000),

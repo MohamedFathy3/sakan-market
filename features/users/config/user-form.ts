@@ -11,7 +11,7 @@ const base: FieldConfig<CreateUserDto>[] = [
 
 // الأدمن بيحدد النوع وخصم الشركة، والشركة بتضيف سيلز بس
 const adminOnly: FieldConfig<CreateUserDto>[] = [
-  { name: "role", label: "النوع", type: "select", wide: true, options: (["sales", "super_sales", "company", "owner", "cleaner"] as const).map((value) => ({ value, label: ROLE_LABELS[value] })) },
+  { name: "role", label: "النوع", type: "select", wide: true, options: (["sales", "super_sales", "broker", "company", "owner", "cleaner"] as const).map((value) => ({ value, label: ROLE_LABELS[value] })) },
   { name: "discount", label: "خصم الشركة ٪ (من 0 لـ 50)", type: "number", showWhen: { field: "role", equals: "company" } },
 ];
 

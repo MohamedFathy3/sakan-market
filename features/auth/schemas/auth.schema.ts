@@ -8,7 +8,7 @@ export const loginSchema = z.object({
 export const registerSchema = loginSchema.extend({
   name: z.string().trim().min(2, "الاسم قصير").max(60),
   phone: z.string().regex(/^01[0125]\d{8}$/, "رقم موبايل مصري غير صحيح"),
-  role: z.enum(["company", "owner", "sales"]), // الأدمن مينفعش يتسجل من برة
+  role: z.enum(["company", "owner", "sales", "broker"]), // الأدمن مينفعش يتسجل من برة
 });
 
 // الرقم القومي المصري: ١٤ رقم، أوله ٢ أو ٣ (القرن)، وبعده تاريخ الميلاد وكود المحافظة
@@ -35,14 +35,14 @@ export const publicRegisterSchema = z.object({
   email: z.email("إيميل غير صحيح"),
   phone: z.string().regex(/^01[0125]\d{8}$/, "رقم موبايل مصري غير صحيح"),
   password: z.string().min(6, "كلمة المرور 6 حروف على الأقل"),
-  role: z.enum(["company", "owner", "sales"]),
+  role: z.enum(["company", "owner", "sales", "broker"]),
   nationalId: nationalIdSchema,
 });
 export const identityReviewSchema = z.object({ status: z.enum(["verified", "rejected"]), note: z.string().trim().max(200).optional() });
 
 // الأدمن بس هو اللي بيحدد خصم الشركة (من شاشة المستخدمين)، مش من التسجيل العام
 export const discountSchema = z.object({ discount: z.number({ error: "اكتب النسبة" }).min(0, "من صفر").max(50, "أقصى خصم 50٪") });
-export const createUserSchema = registerSchema.extend({ role: z.enum(["company", "owner", "sales", "cleaner", "super_sales"]), discount: discountSchema.shape.discount.optional() });
+export const createUserSchema = registerSchema.extend({ role: z.enum(["company", "owner", "sales", "cleaner", "super_sales", "broker"]), discount: discountSchema.shape.discount.optional() });
 
 export type LoginDto = z.infer<typeof loginSchema>;
 export type RegisterDto = z.infer<typeof registerSchema>;

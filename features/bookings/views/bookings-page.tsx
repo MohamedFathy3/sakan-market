@@ -18,7 +18,10 @@ export function BookingsPage() {
   const query = useBookings();
   const change = useBookingStatus();
   const payout = useCommissionPaid();
-  const sales = isSales(user?.role);
+  // البروكر بيشوف الصفحة زي المالك: حجوزات وحداته (بيأكدها) + الحجوزات اللي جت من لينكه
+  const broker = user?.role === "broker";
+  const sales = isSales(user?.role) && !broker;
+  const mine = (b: Booking) => !broker || b.ownerId === user?.id;
   const [tab, setTab] = useState<"calendar" | "list">(sales ? "list" : "calendar");
   const [editingBooking, setEditingBooking] = useState<Booking | null>(null);
 
@@ -36,7 +39,7 @@ export function BookingsPage() {
         <>
           {formatPrice(b.commission)}
           <small className="block text-muted">{b.commissionPaid ? "اتدفعت ✓" : b.status === "confirmed" ? "مستحقة" : "بعد التأكيد"}</small>
-          {!sales && b.status === "confirmed" && (
+          {!sales && mine(b) && b.status === "confirmed" && (
             <button type="button" className="text-xs font-bold text-primary" onClick={() => payout.mutate({ id: b.id, paid: !b.commissionPaid })}>{b.commissionPaid ? "تراجع" : "سجّل الدفع"}</button>
           )}
         </>
@@ -45,7 +48,7 @@ export function BookingsPage() {
     { header: "الحالة", cell: (b) => <span className={`status ${statusClass[b.status]}`}>{BOOKING_LABELS[b.status]}</span> },
     ...(sales ? [] : [{
       header: "إجراءات",
-      cell: (b: Booking) => (
+      cell: (b: Booking) => !mine(b) ? <span className="text-xs text-muted">من لينكك</span> : (
         <div className="flex gap-2">
           <Button variant="outline" onClick={() => setEditingBooking(b)}>تعديل</Button>
           {b.status !== "confirmed" && <Button onClick={() => change.mutate({ id: b.id, status: "confirmed" })}>أكد</Button>}

@@ -7,7 +7,7 @@ import { HttpError } from "@/lib/server/errors";
 import type { Booking } from "@/features/bookings/types/booking.types";
 import { addDays, today } from "@/lib/date";
 import type { UnitOption } from "@/features/unit-options/types/unit-option.types";
-import type { CleaningItem, CleaningReportDto } from "../types/cleaning.types";
+import type { CleanerHistoryEntry, CleaningItem, CleaningReportDto } from "../types/cleaning.types";
 import { isCleaner } from "@/features/auth/domain/roles";
 
 export interface CleaningLog { id: string; listingId: string; cleanerId: string; at: string; requestedAt?: string; requestNotes?: string; notes?: string; photos?: string[]; checkedRules: string[]; tasks?: string[] }
@@ -51,6 +51,28 @@ export class CleaningService {
 
   itemFor(user: User, id: string) {
     return this.itemsFor(user).find((i) => i.listingId === id);
+  }
+
+  historyFor(cleaner: User): CleanerHistoryEntry[] {
+    return this.logs()
+      .filter((log) => log.cleanerId === cleaner.id)
+      .sort((a, b) => b.at.localeCompare(a.at))
+      .map((log) => {
+        const listing = this.listings().find((item) => item.id === log.listingId);
+        return {
+          id: log.id,
+          listingId: log.listingId,
+          code: listing?.code || log.listingId,
+          city: listing?.city ?? "",
+          at: log.at,
+          requestedAt: log.requestedAt,
+          requestNotes: log.requestNotes,
+          tasks: log.tasks ?? log.checkedRules,
+          checkedRules: log.checkedRules,
+          notes: log.notes,
+          photos: log.photos ?? [],
+        };
+      });
   }
 
   assign(user: User, id: string, cleanerId: string | null) {
@@ -134,7 +156,7 @@ export class CleaningService {
     const rules = this.currentRules(l);
     const due = this.dueInsurance(l.id);
     return {
-      id: l.id, listingId: l.id, title: l.title, city: l.city,
+      id: l.id, listingId: l.id, code: l.code || l.id, title: l.title, city: l.city,
       rooms: l.rooms, bathrooms: l.bathrooms, garages: l.garages, area: l.area, cleaningRules: rules, checked: rules.filter((rule) => l.cleaningChecked?.includes(rule)), defaultRules: true, customTasks: !!(l.cleaningRequestedAt && l.cleaningTasks?.length), departure: this.departure(l.id),
       lastReport: last && { notes: last.notes, photos: last.photos ?? [], checkedRules: last.checkedRules ?? [] },
       reports: history.slice(0, 10).map((c) => ({

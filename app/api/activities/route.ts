@@ -1,4 +1,4 @@
-import { SELLERS } from "@/features/auth/domain/roles";
+import { CREATORS } from "@/features/auth/domain/roles";
 import { activityFiltersSchema, activitySchema } from "@/features/activities/schemas/activity.schema";
 import { activityService } from "@/features/activities/server";
 import { handle } from "@/lib/server/errors";
@@ -9,7 +9,7 @@ export const GET = (request: Request) =>
   handle(async () => {
     const params = new URL(request.url).searchParams;
     if (params.get("scope") === "mine") {
-      const { user, error } = await requireRole(SELLERS);
+      const { user, error } = await requireRole(CREATORS);
       return error ?? ok(await activityService.listMine(user));
     }
     const filters = activityFiltersSchema.parse(Object.fromEntries([...new Set(params.keys())].map((key) => [key, params.getAll(key)])));
@@ -18,7 +18,7 @@ export const GET = (request: Request) =>
 
 export const POST = (request: Request) =>
   handle(async () => {
-    const { user, error } = await requireRole(SELLERS);
+    const { user, error } = await requireRole(CREATORS);
     if (error) return error;
     const body = await parseBody(request, activitySchema);
     if (body.error) return body.error;

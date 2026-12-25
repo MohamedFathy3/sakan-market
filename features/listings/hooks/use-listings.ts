@@ -5,6 +5,8 @@ import { listingService } from "../services/listing.service";
 import type { CreateListingDto, ListingSettings, Moderation } from "../types/listing.types";
 
 export const useMyListings = () => useQuery({ queryKey: queryKeys.myListings, queryFn: () => listingService.getMine() });
+// الوحدات اللي السيلز والبروكر بيسوّقوها بلينكاتهم
+export const useMarketListings = () => useQuery({ queryKey: queryKeys.marketListings, queryFn: () => listingService.getMarket() });
 
 export const useListing = (id: string) =>
   useQuery({ queryKey: queryKeys.listing(id), queryFn: () => listingService.getById(id) });
